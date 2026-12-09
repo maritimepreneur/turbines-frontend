@@ -58,7 +58,7 @@ export default function InvoicePage() {
     if (!invoiceToDelete) return
     try {
       setIsDeleting(invoiceToDelete.id)
-      await axiosInstance.delete(`/api/invoices/${invoiceToDelete.id}/`)
+      await axiosInstance.delete(`/api/invoices/${invoiceToDelete.id}`)
       setInvoicesData(prev => prev.filter(i => i.id !== invoiceToDelete.id))
       setNotification({
         isOpen: true,
@@ -83,7 +83,7 @@ export default function InvoicePage() {
   useEffect(() => {
     const fetchInvoices = async () => {
       try {
-        const response = await axiosInstance.get('/api/invoices/');
+        const response = await axiosInstance.get('/api/invoices');
 
         // Defensive: support both response.data.data (paginated) and response.data (array)
         const raw = Array.isArray(response.data)

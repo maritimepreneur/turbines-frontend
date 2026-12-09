@@ -3,7 +3,7 @@ import { PurchaseOrder, CreatePurchaseOrderPayload } from '@/types/purchaseOrder
 
 export const purchaseService = {
     async getPurchaseOrders(): Promise<PurchaseOrder[]> {
-        const response = await axiosInstance.get('/api/purchase-orders/')
+        const response = await axiosInstance.get('/api/purchase-orders')
         console.log(' PO LIST RAW:', JSON.stringify(response.data, null, 2))
         const data = response.data?.data?.list || response.data?.data || response.data || []
         return Array.isArray(data) ? data : []
@@ -100,7 +100,7 @@ export const purchaseService = {
 
     async getQuotations(): Promise<any[]> {
         try {
-            const response = await axiosInstance.get('/api/quotations/')
+            const response = await axiosInstance.get('/api/quotations')
             const data = response.data?.data?.list || response.data?.data || response.data || []
             return Array.isArray(data) ? data : []
         } catch (error) {
