@@ -7,8 +7,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from "lucide-react";
 import axios from 'axios';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://turbines-murex.vercel.app';
+import axiosInstance from '@/lib/axios';
 
 export default function SignUpForm() {
   const router = useRouter();
@@ -44,7 +43,7 @@ export default function SignUpForm() {
     setIsLoading(true);
 
     try {
-      const response = await axios.post(`${API_URL}/api/auth/register`, {
+      const response = await axiosInstance.post('/api/auth/register', {
         username: formData.username,
         email: formData.email,
         password: formData.password,

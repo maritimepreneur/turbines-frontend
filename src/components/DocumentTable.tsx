@@ -171,7 +171,7 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
             setError(null)
 
             const response = await axiosInstance.post<DocumentsResponse>(
-                '/api/documents/',
+                '/api/documents',
                 {
                     page_number: hasActiveFilters ? 1 : currentPage,
                     page_size: hasActiveFilters ? 9999 : itemsPerPage,
@@ -196,7 +196,7 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
 
         } catch (err: any) {
             console.error('Error fetching documents:', err)
-            setError(err.message || 'Failed to load documents')
+            setError(err?.response?.data?.message || err.message || 'Failed to load documents')
         } finally {
             setIsLoading(false)
         }

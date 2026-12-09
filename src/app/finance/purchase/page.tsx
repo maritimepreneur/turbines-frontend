@@ -39,7 +39,7 @@ export default function PurchaseOrderListPage() {
   const fetchPurchaseOrders = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await axiosInstance.get("/api/purchase-orders/");
+      const response = await axiosInstance.get("/api/purchase-orders");
       const data =
         response.data?.data?.list ||
         response.data?.data ||

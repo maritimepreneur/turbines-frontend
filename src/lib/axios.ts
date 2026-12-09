@@ -13,6 +13,12 @@ const axiosInstance = axios.create({
 // Ambil access_token fresh dari cookie di setiap request (bukan dari default headers)
 // Ini mencegah token stale tertempel setelah refresh
 axiosInstance.interceptors.request.use((config) => {
+  if (config.url && config.url.startsWith('/api/')) {
+    const [path, query] = config.url.split('?');
+    if (path.length > 1 && path.endsWith('/')) {
+      config.url = `${path.slice(0, -1)}${query ? `?${query}` : ''}`;
+    }
+  }
   if (typeof window !== 'undefined') {
     const token = Cookies.get('access_token');
     if (token) {
@@ -68,9 +74,10 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Hindari refresh loop pada endpoint login/refresh itu sendiri
+    // Hindari refresh loop pada endpoint auth itu sendiri
     const isAuthEndpoint =
       originalRequest.url?.includes('/api/auth/login') ||
+      originalRequest.url?.includes('/api/auth/register') ||
       originalRequest.url?.includes('/api/auth/refresh');
     if (isAuthEndpoint) {
       return Promise.reject(error);
@@ -107,11 +114,15 @@ axiosInstance.interceptors.response.use(
     try {
       // Panggil endpoint refresh token menggunakan axios plain (bukan instance)
       // agar tidak terkena interceptor yang sama → mencegah loop
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
       const { data } = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/auth/refresh`,
-        { refresh_token: refreshToken },
+        `${baseUrl}/api/auth/refresh`,
+        {},
         {
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${refreshToken}`,
+          },
           timeout: 10000,
         }
       );
@@ -126,9 +137,9 @@ axiosInstance.interceptors.response.use(
 
       // Update cookies — pertahankan flag keamanan yang ada
       // expires: 1 hari untuk access_token (backend yang menentukan kapan benar-benar expired)
-      Cookies.set('access_token', newAccessToken, { expires: 1 });
+      Cookies.set('access_token', newAccessToken, { expires: 1, sameSite: 'Strict' });
       if (newRefreshToken) {
-        Cookies.set('refresh_token', newRefreshToken, { expires: 7 });
+        Cookies.set('refresh_token', newRefreshToken, { expires: 7, sameSite: 'Strict' });
       }
 
       // Jangan simpan token di default headers (anti-pattern, bisa stuck dengan token lama)

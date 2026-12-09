@@ -58,7 +58,7 @@ export default function PreInvoicePage() {
     if (!invoiceToDelete) return
     try {
       setIsDeleting(invoiceToDelete.id)
-      await axiosInstance.delete(`/api/invoices/${invoiceToDelete.id}/`)
+      await axiosInstance.delete(`/api/invoices/${invoiceToDelete.id}`)
       setInvoicesData(prev => prev.filter(i => i.id !== invoiceToDelete.id))
       setNotification({
         isOpen: true,
@@ -83,7 +83,7 @@ export default function PreInvoicePage() {
   useEffect(() => {
     const fetchInvoices = async () => {
       try {
-        const response = await axiosInstance.get('/api/invoices/');
+        const response = await axiosInstance.get('/api/invoices');
 
         const raw = Array.isArray(response.data)
           ? response.data

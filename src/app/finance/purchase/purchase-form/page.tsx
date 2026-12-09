@@ -56,7 +56,7 @@ export default function PurchaseOrderFormPage() {
     const fetchPartners = async () => {
       setPartnersLoading(true);
       try {
-        const response = await axiosInstance.get("/api/partners/");
+        const response = await axiosInstance.get("/api/partners");
         const data =
           response.data?.data?.list ||
           response.data?.data ||
@@ -77,7 +77,7 @@ export default function PurchaseOrderFormPage() {
     const fetchQuotations = async () => {
       setQuotationsLoading(true);
       try {
-        const response = await axiosInstance.get("/api/quotations/");
+        const response = await axiosInstance.get("/api/quotations");
         const data =
           response.data?.data?.list ||
           response.data?.data ||
@@ -142,7 +142,7 @@ export default function PurchaseOrderFormPage() {
       }
       setContactsLoading(true);
       try {
-        const response = await axiosInstance.get("/api/contacts/");
+        const response = await axiosInstance.get("/api/contacts");
         const allContacts: Contact[] = Array.isArray(response.data)
           ? response.data
           : response.data?.data?.list ||
