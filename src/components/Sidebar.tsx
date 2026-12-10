@@ -360,6 +360,12 @@ const MENU_ITEMS = [
 
   // OPERATION
   {
+    label: "Dashboard",
+    href: "/operation/dashboard",
+    icon: <LayoutGrid size={18} />,
+    module: "operation",
+  },
+  {
     label: "Projects",
     href: "/operation/projects",
     icon: <Settings size={18} />,
