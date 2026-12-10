@@ -72,7 +72,7 @@ export default function Home() {
                 color="bg-orange-500"
                 textColor="text-orange-500"
                 icon={<Settings size={28} />}
-                href="/operation/quotation"
+                href="/operation/dashboard"
               />
             </div>
           )}
