@@ -73,6 +73,7 @@ export default function Sidebar() {
     if (pathname.startsWith("/employee") || pathname === "/user-profile")
       return "employee";
     if (pathname.startsWith("/human-resources")) return "human-resources";
+    if (pathname.startsWith("/training-course")) return "training-course";
     return null;
   }, [pathname, moduleFromQuery]);
 
@@ -424,16 +425,16 @@ const MENU_ITEMS = [
 
   // Training Course
   {
+    label: "Dashboard",
+    href: "/training-course/dashboard",
+    icon: <GraduationCap size={18} />,
+    module: "training-course",
+  },
+  {
     label: "Form Data",
     href: "/training-course/form-data",
     icon: <FileText size={18} />,
     module: "training-course",
-  },
-  {
-    label: "Data",
-    href: "/training-course/form-data",
-    icon: <CalendarCheck size={18} />,
-    module: "training course",
   },
   {
     label: "Interview",
@@ -448,18 +449,18 @@ const MENU_ITEMS = [
     subMenu: [
       {
         label: "All",
-        href: "training-course/form-data/all",
+        href: "/training-course/form-data/all",
       },
-      { label: "Foundation", href: "training-course/form-data/foundation" },
+      { label: "Foundation", href: "/training-course/form-data/foundation" },
       {
         label: "Specialization",
-        href: "training-course/form-data/specialization",
+        href: "/training-course/form-data/specialization",
       },
       {
         label: "Foundation and Specialization",
-        href: "training-course/form-data/foundation-specialization",
+        href: "/training-course/form-data/foundation-specialization",
       },
-      { label: "Executive", href: "training-course/form-data/executive" },
+      { label: "Executive", href: "/training-course/form-data/executive" },
     ],
     module: "training-course",
   },
@@ -500,7 +501,9 @@ function UserSection() {
             ? "employee"
             : pathname.startsWith("/human-resources")
               ? "human-resources"
-              : "";
+              : pathname.startsWith("/training-course")
+                ? "training-course"
+                : "";
     return currentModule
       ? `/user-profile?module=${currentModule}`
       : "/user-profile";
