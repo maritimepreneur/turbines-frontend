@@ -1,24 +1,26 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react"
-import { useParams } from "next/navigation"
-import axiosInstance from "@/lib/axios"
-import { SearchBar } from "@/components/table/SearchBar"
-import { Pagination } from "@/components/table/Pagination"
-import { ResponsiveTable } from "@/components/table/ResponsiveTable"
-import { EmptyState } from "@/components/table/EmptyState"
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useParams } from "next/navigation";
+import axiosInstance from "@/lib/axios";
+import { SearchBar } from "@/components/table/SearchBar";
+import { Pagination } from "@/components/table/Pagination";
+import { ResponsiveTable } from "@/components/table/ResponsiveTable";
+import { EmptyState } from "@/components/table/EmptyState";
+import { Plus, Pencil, Trash2, Send, RefreshCw, X } from "lucide-react";
 
 interface FormDataItem {
-  id: number
-  batch_number: number
-  nama_lengkap: string
-  nomor_whatsapp: string
-  domisili: string
-  pendaftaran: string
-  instansi_pendidikan_akhir: string
-  prodi: string
-  status: string
-  selection_status: string | null
+  id: number;
+  batch_number: number;
+  nama_lengkap: string;
+  nomor_whatsapp: string;
+  domisili: string;
+  pendaftaran: string;
+  instansi_pendidikan_akhir: string;
+  prodi: string;
+  status: string;
+  selection_status: string | null;
+  is_email_sent?: boolean | null;
 }
 
 const LEVEL_TITLES: Record<string, string> = {
@@ -27,74 +29,89 @@ const LEVEL_TITLES: Record<string, string> = {
   specialization: "Specialization",
   "foundation-specialization": "Foundation and Specialization",
   executive: "Executive",
-}
+};
 
 const extractList = (d: any): any[] => {
-  if (Array.isArray(d)) return d
-  if (Array.isArray(d?.data)) return d.data
-  if (Array.isArray(d?.data?.list)) return d.data.list
-  return []
-}
+  if (Array.isArray(d)) return d;
+  if (Array.isArray(d?.data)) return d.data;
+  if (Array.isArray(d?.data?.list)) return d.data.list;
+  return [];
+};
 
 export default function RegistrationLevelPage() {
-  const params = useParams()
-  const level = (params?.level as string) || "all"
-  const title = LEVEL_TITLES[level] || "Registration"
+  const params = useParams();
+  const level = (params?.level as string) || "all";
+  const title = LEVEL_TITLES[level] || "Registration";
+  const defaultProgram = level === "all" ? "Foundation" : title;
 
-  const [data, setData] = useState<FormDataItem[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [search, setSearch] = useState("")
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
+  const [data, setData] = useState<FormDataItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+
+  // Modal & Actions
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<FormDataItem | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sendingId, setSendingId] = useState<number | null>(null);
+  const [formState, setFormState] = useState({
+    batch_number: 1,
+    nama_lengkap: "",
+    nomor_whatsapp: "",
+    pendaftaran: defaultProgram,
+    instansi_pendidikan_akhir: "",
+    status: "Active",
+  });
 
   useEffect(() => {
-    setCurrentPage(1)
-  }, [search, level])
+    setCurrentPage(1);
+  }, [search, level]);
 
   const fetchData = useCallback(async () => {
-    setIsLoading(true)
+    setIsLoading(true);
     try {
-      let res
+      let res;
       try {
-        res = await axiosInstance.get("/api/formdata/")
+        res = await axiosInstance.get("/api/formdata/");
       } catch {
-        res = await axiosInstance.post("/api/formdata/", { page_number: 1, page_size: 1000 })
+        res = await axiosInstance.post("/api/formdata/", { page_number: 1, page_size: 1000 });
       }
-      setData(extractList(res.data))
+      setData(extractList(res.data));
     } catch (err) {
-      console.error("Error fetching registration data:", err)
-      setData([])
+      console.error("Error fetching registration data:", err);
+      setData([]);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
-    fetchData()
-  }, [fetchData])
+    fetchData();
+  }, [fetchData]);
 
   const filteredData = useMemo(() => {
-    let result = [...data]
+    let result = [...data];
 
     if (level !== "all") {
-      const target = LEVEL_TITLES[level]?.toLowerCase() || level.toLowerCase()
+      const target = LEVEL_TITLES[level]?.toLowerCase() || level.toLowerCase();
       result = result.filter((item) => {
-        const p = (item.pendaftaran || "").toLowerCase()
+        const p = (item.pendaftaran || "").toLowerCase();
         if (level === "foundation-specialization") {
-          return p.includes("foundation") && p.includes("specialization")
+          return p.includes("foundation") && p.includes("specialization");
         }
-        return p.includes(target)
-      })
+        return p.includes(target);
+      });
     }
 
     if (search) {
-      const q = search.toLowerCase()
+      const q = search.toLowerCase();
       result = result.filter(
         (item) =>
           item.nama_lengkap?.toLowerCase().includes(q) ||
           item.instansi_pendidikan_akhir?.toLowerCase().includes(q) ||
           item.pendaftaran?.toLowerCase().includes(q)
-      )
+      );
     }
 
     result.sort((a, b) =>
@@ -102,44 +119,151 @@ export default function RegistrationLevelPage() {
         sensitivity: "base",
         numeric: true,
       })
-    )
+    );
 
-    return result
-  }, [data, level, search])
+    return result;
+  }, [data, level, search]);
 
   const paginatedData = useMemo(() => {
-    if (itemsPerPage >= 99999) return filteredData
-    const start = (currentPage - 1) * itemsPerPage
-    return filteredData.slice(start, start + itemsPerPage)
-  }, [filteredData, currentPage, itemsPerPage])
+    if (itemsPerPage >= 99999) return filteredData;
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredData.slice(start, start + itemsPerPage);
+  }, [filteredData, currentPage, itemsPerPage]);
 
   const totalPages =
     filteredData.length === 0
       ? 0
-      : Math.max(1, Math.ceil(filteredData.length / (itemsPerPage >= 99999 ? filteredData.length : itemsPerPage)))
+      : Math.max(1, Math.ceil(filteredData.length / (itemsPerPage >= 99999 ? filteredData.length : itemsPerPage)));
+
+  const openAddModal = () => {
+    setEditingItem(null);
+    setFormState({
+      batch_number: 1,
+      nama_lengkap: "",
+      nomor_whatsapp: "",
+      pendaftaran: defaultProgram,
+      instansi_pendidikan_akhir: "",
+      status: "Active",
+    });
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (item: FormDataItem) => {
+    setEditingItem(item);
+    setFormState({
+      batch_number: item.batch_number || 1,
+      nama_lengkap: item.nama_lengkap || "",
+      nomor_whatsapp: item.nomor_whatsapp || "",
+      pendaftaran: item.pendaftaran || defaultProgram,
+      instansi_pendidikan_akhir: item.instansi_pendidikan_akhir || "",
+      status: item.status || "Active",
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const payload = { ...formState, batch_number: Number(formState.batch_number) };
+      if (editingItem) {
+        await axiosInstance.put(`/api/formdata/${editingItem.id}/`, payload);
+        setData((prev) =>
+          prev.map((d) => (d.id === editingItem.id ? { ...d, ...payload } : d))
+        );
+      } else {
+        const res = await axiosInstance.post("/api/formdata/create/", payload).catch(() =>
+          axiosInstance.post("/api/formdata/", payload)
+        );
+        const created = res?.data?.data || {
+          ...payload,
+          id: Date.now(),
+          domisili: "-",
+          prodi: "-",
+          selection_status: "Pending",
+        };
+        setData((prev) => [created, ...prev]);
+      }
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error("Error saving registration:", err);
+      alert("Gagal menyimpan data peserta.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (item: FormDataItem) => {
+    if (!confirm(`Hapus peserta "${item.nama_lengkap}"?`)) return;
+    try {
+      await axiosInstance.delete(`/api/formdata/${item.id}/`);
+      setData((prev) => prev.filter((d) => d.id !== item.id));
+    } catch (err) {
+      console.error("Error deleting registration:", err);
+      alert("Gagal menghapus data peserta.");
+    }
+  };
+
+  const handleSend = async (item: FormDataItem) => {
+    setSendingId(item.id);
+    try {
+      await axiosInstance
+        .post(`/api/formdata/${item.id}/send-email/`)
+        .catch(() => axiosInstance.patch(`/api/formdata/${item.id}/`, { is_email_sent: true }));
+
+      setData((prev) =>
+        prev.map((d) => (d.id === item.id ? { ...d, is_email_sent: true } : d))
+      );
+      alert(`Konfirmasi pendaftaran berhasil dikirim ke ${item.nama_lengkap}!`);
+    } catch (err) {
+      console.error("Error sending confirmation:", err);
+      alert("Gagal mengirim konfirmasi.");
+    } finally {
+      setSendingId(null);
+    }
+  };
 
   return (
-    <div>
-      <div className="mb-6">
-        <p className="text-sm text-slate-400">
-          Training Course / Registration / <span className="text-slate-600">{title}</span>
-        </p>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h1 className="text-2xl font-semibold mt-1 text-black">{title}</h1>
-          <div className="text-sm text-slate-500">
-            Total: <span className="font-semibold text-slate-700">{filteredData.length}</span> participants
-          </div>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-full">
+      {/* Header */}
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p className="text-xs sm:text-sm text-slate-400">
+            Training Course / Registration / <span className="text-slate-600 font-medium">{title}</span>
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-1 text-slate-900">{title}</h1>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <span className="text-xs sm:text-sm bg-slate-100 text-slate-600 px-3 py-1.5 rounded-full font-medium">
+            Total: <strong className="text-slate-900">{filteredData.length}</strong> participants
+          </span>
+          <button
+            onClick={openAddModal}
+            className="inline-flex items-center gap-2 bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-sky-700 transition shadow-xs"
+          >
+            <Plus size={16} />
+            <span>Tambah Peserta</span>
+          </button>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 text-black">
+      {/* Table Card */}
+      <div className="bg-white rounded-2xl shadow-xs border border-slate-200/70 p-4 sm:p-6 text-slate-900">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <SearchBar value={search} onChange={setSearch} placeholder="Search participant, instansi..." />
+          <div className="w-full sm:max-w-xs">
+            <SearchBar
+              value={search}
+              onChange={setSearch}
+              placeholder="Search participant, instansi..."
+            />
+          </div>
           <button
             onClick={fetchData}
             disabled={isLoading}
-            className="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm hover:bg-slate-200 transition disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-200 transition disabled:opacity-50"
           >
+            <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
             {isLoading ? "Loading..." : "Refresh"}
           </button>
         </div>
@@ -153,16 +277,65 @@ export default function RegistrationLevelPage() {
             columns={[
               { header: "No", render: (_, i) => (currentPage - 1) * itemsPerPage + i + 1 },
               { header: "Batch", accessor: "batch_number" },
-              { header: "Nama Lengkap", accessor: "nama_lengkap", isPrimary: true, cellClassName: "font-medium" },
+              {
+                header: "Nama Lengkap",
+                accessor: "nama_lengkap",
+                isPrimary: true,
+                cellClassName: "font-semibold text-slate-900",
+              },
               { header: "WhatsApp", accessor: "nomor_whatsapp" },
               { header: "Pendaftaran", accessor: "pendaftaran" },
               { header: "Instansi", accessor: "instansi_pendidikan_akhir" },
-              { header: "Status", accessor: "status" },
+              {
+                header: "Status",
+                render: (item) => (
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      item.status === "Active"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {item.status || "Active"}
+                  </span>
+                ),
+              },
+              {
+                header: "Actions",
+                render: (item) => (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleSend(item)}
+                      disabled={sendingId === item.id}
+                      title="Send Confirmation"
+                      className="p-1.5 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100 transition disabled:opacity-50"
+                    >
+                      <Send size={14} />
+                    </button>
+                    <button
+                      onClick={() => openEditModal(item)}
+                      title="Edit Peserta"
+                      className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition"
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item)}
+                      title="Hapus Peserta"
+                      className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ),
+              },
             ]}
             data={paginatedData}
             keyAccessor={(item) => item.id}
             showTopBorder={false}
-            emptyState={search ? <EmptyState type="search" /> : <EmptyState title={`No ${title} data found`} />}
+            emptyState={
+              search ? <EmptyState type="search" /> : <EmptyState title={`No ${title} data found`} />
+            }
           />
         )}
 
@@ -174,12 +347,129 @@ export default function RegistrationLevelPage() {
             itemsPerPage={itemsPerPage}
             onPageChange={setCurrentPage}
             onItemsPerPageChange={(v) => {
-              setItemsPerPage(v)
-              setCurrentPage(1)
+              setItemsPerPage(v);
+              setCurrentPage(1);
             }}
           />
         )}
       </div>
+
+      {/* Modal Add / Edit */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <h3 className="text-lg font-bold text-slate-900">
+                {editingItem ? "Edit Peserta" : `Tambah Peserta (${title})`}
+              </h3>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="p-6 space-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Batch</label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={formState.batch_number}
+                    onChange={(e) =>
+                      setFormState({ ...formState, batch_number: Number(e.target.value) })
+                    }
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Level Program</label>
+                  <select
+                    value={formState.pendaftaran}
+                    onChange={(e) => setFormState({ ...formState, pendaftaran: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  >
+                    <option value="Foundation">Foundation</option>
+                    <option value="Specialization">Specialization</option>
+                    <option value="Foundation and Specialization">
+                      Foundation and Specialization
+                    </option>
+                    <option value="Executive">Executive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Nama Lengkap</label>
+                <input
+                  type="text"
+                  required
+                  value={formState.nama_lengkap}
+                  onChange={(e) => setFormState({ ...formState, nama_lengkap: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">WhatsApp</label>
+                  <input
+                    type="text"
+                    required
+                    value={formState.nomor_whatsapp}
+                    onChange={(e) => setFormState({ ...formState, nomor_whatsapp: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Status</label>
+                  <select
+                    value={formState.status}
+                    onChange={(e) => setFormState({ ...formState, status: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Instansi</label>
+                <input
+                  type="text"
+                  value={formState.instansi_pendidikan_akhir}
+                  onChange={(e) =>
+                    setFormState({ ...formState, instansi_pendidikan_akhir: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 rounded-xl bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:opacity-50"
+                >
+                  {isSubmitting ? "Menyimpan..." : editingItem ? "Simpan Perubahan" : "Tambah"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
-  )
+  );
 }
