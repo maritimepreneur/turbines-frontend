@@ -3,9 +3,9 @@ import SignupForm from "@/components/SignupForm"
 
 export default function RegisterPage() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-100 p-6">        
+    <main className="flex min-h-dvh items-center justify-center bg-gray-100 p-3 sm:p-6">
         {/* Left Side - Form */}
-        <div className="bg-white shadow-lg rounded-lg overflow-hidden w-full max-w-sm p-8">
+        <div className="w-full max-w-sm overflow-hidden rounded-lg bg-white p-5 shadow-lg sm:p-8">
           <SignupForm />
         </div>
     </main>

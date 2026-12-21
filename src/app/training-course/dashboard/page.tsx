@@ -551,8 +551,8 @@ export default function TrainingCourseDashboard() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#f5f8fe] text-slate-900">
-      <header className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white px-6 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-7">
+    <div className="min-h-screen min-w-0 bg-[#f5f8fe] text-slate-900">
+      <header className="flex min-w-0 flex-col gap-4 rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-7 sm:py-5">
         <div>
           <div className="flex flex-wrap items-center gap-2.5 text-sm text-slate-500">
             <span className="rounded-full bg-sky-100 px-3 py-1 font-medium text-sky-800">
@@ -565,15 +565,15 @@ export default function TrainingCourseDashboard() {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
-          <div className="relative flex items-center rounded-lg border border-slate-200 bg-slate-50 p-1 text-sm shadow-sm">
+        <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:self-center">
+          <div className="relative flex max-w-full items-center overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs shadow-sm sm:text-sm">
             <button
               type="button"
               onClick={() => {
                 setActiveBatch("All Batches");
                 setIsBatchMenuOpen(false);
               }}
-              className={`rounded-md px-2.5 py-1.5 transition ${
+              className={`shrink-0 rounded-md px-2 py-1.5 transition sm:px-2.5 ${
                 activeBatch === "All Batches"
                   ? "bg-sky-100 font-semibold text-sky-800"
                   : "text-slate-600 hover:bg-white"
@@ -589,7 +589,7 @@ export default function TrainingCourseDashboard() {
                   setActiveBatch(batch.batch_number);
                   setIsBatchMenuOpen(false);
                 }}
-                className={`rounded-md px-2.5 py-1.5 transition ${
+                className={`shrink-0 rounded-md px-2 py-1.5 transition sm:px-2.5 ${
                   activeBatch === batch.batch_number
                     ? "bg-sky-100 font-semibold text-sky-800"
                     : "text-slate-600 hover:bg-white"
@@ -603,7 +603,7 @@ export default function TrainingCourseDashboard() {
               onClick={() => setIsBatchMenuOpen((open) => !open)}
               aria-label="Show all batches"
               aria-expanded={isBatchMenuOpen}
-              className="rounded-md p-1.5 text-slate-500 transition hover:bg-white hover:text-slate-800"
+              className="shrink-0 rounded-md p-1.5 text-slate-500 transition hover:bg-white hover:text-slate-800"
             >
               <ChevronDown size={16} className={`transition-transform ${isBatchMenuOpen ? "rotate-180" : ""}`} />
             </button>
@@ -677,7 +677,7 @@ export default function TrainingCourseDashboard() {
             type="button"
             onClick={() => void createBatch()}
             disabled={isCreatingBatch || deletingBatchId !== null}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-sky-700 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800 disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-sky-700 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800 disabled:cursor-wait disabled:opacity-60"
           >
             {isCreatingBatch ? (
               <RefreshCw size={15} className="animate-spin" />
@@ -738,7 +738,7 @@ export default function TrainingCourseDashboard() {
               </>
             );
             const cardClassName =
-              "flex min-h-[104px] items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md";
+              "flex min-h-[104px] min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md sm:px-5";
 
             if (shortcut.opensRecipients) {
               return (
@@ -770,7 +770,7 @@ export default function TrainingCourseDashboard() {
       </section>
 
       <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 xl:col-span-8">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 xl:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">Applicant Pipeline</h2>
@@ -814,7 +814,7 @@ export default function TrainingCourseDashboard() {
             </p>
           )}
 
-          <label className="mt-4 flex h-10 max-w-[300px] items-center gap-2.5 rounded-lg border border-slate-200 px-3 text-slate-400 focus-within:border-sky-400">
+          <label className="mt-4 flex h-10 w-full max-w-[300px] items-center gap-2.5 rounded-lg border border-slate-200 px-3 text-slate-400 focus-within:border-sky-400">
             <Search size={16} />
             <input
               value={search}
@@ -842,8 +842,8 @@ export default function TrainingCourseDashboard() {
             ))}
           </div>
 
-          <div className="mt-3">
-            <table className="w-full table-fixed border-collapse text-left text-sm">
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[680px] table-fixed border-collapse text-left text-sm">
               <colgroup>
                 <col className="w-[30%]" />
                 <col className="w-[20%]" />
@@ -989,7 +989,7 @@ export default function TrainingCourseDashboard() {
 
       {isAllApplicantsOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-3 backdrop-blur-[2px] sm:p-5"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-2 backdrop-blur-[2px] sm:p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget) setIsAllApplicantsOpen(false);
           }}
@@ -998,9 +998,9 @@ export default function TrainingCourseDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="all-applicants-title"
-            className="flex h-[90vh] max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex h-[94dvh] max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:h-[90vh]"
           >
-            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-7">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:gap-4 sm:px-7 sm:py-4">
               <div>
                 <h2 id="all-applicants-title" className="text-xl font-semibold text-slate-950 sm:text-2xl">
                   All Applicants
@@ -1019,7 +1019,7 @@ export default function TrainingCourseDashboard() {
               </button>
             </header>
 
-            <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:px-7">
+            <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:flex-row sm:items-center sm:px-7 sm:py-4">
               <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-slate-400 focus-within:border-sky-400 sm:max-w-md">
                 <Search size={17} />
                 <input
@@ -1033,7 +1033,7 @@ export default function TrainingCourseDashboard() {
               <select
                 value={allApplicantsProgram}
                 onChange={(event) => setAllApplicantsProgram(event.target.value)}
-                className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-sky-400"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-sky-400 sm:w-auto"
                 aria-label="Filter applicants by program"
               >
                 {programFilters.map((program) => (
@@ -1050,7 +1050,7 @@ export default function TrainingCourseDashboard() {
               </p>
             )}
 
-            <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
+            <div className="min-h-0 flex-1 overflow-auto p-2 sm:p-6">
               <div role="table" aria-label="All applicants" className="min-w-[1040px] text-sm">
                 <div role="rowgroup">
                   <div
@@ -1138,7 +1138,7 @@ export default function TrainingCourseDashboard() {
               </div>
             </div>
 
-            <footer className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-500 sm:px-7">
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-500 sm:px-7">
               <span>Showing {allApplicantsFiltered.length} applicants</span>
               <button
                 type="button"
@@ -1154,7 +1154,7 @@ export default function TrainingCourseDashboard() {
 
       {isRecipientsOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-3 backdrop-blur-[2px] sm:p-5"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-2 backdrop-blur-[2px] sm:p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget) setIsRecipientsOpen(false);
           }}
@@ -1163,9 +1163,9 @@ export default function TrainingCourseDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="scholarship-recipients-title"
-            className="flex h-[90vh] max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex h-[94dvh] max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:h-[90vh]"
           >
-            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-7">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:gap-4 sm:px-7 sm:py-4">
               <div>
                 <h2
                   id="scholarship-recipients-title"
@@ -1187,7 +1187,7 @@ export default function TrainingCourseDashboard() {
               </button>
             </header>
 
-            <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7">
+            <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-7 sm:py-4">
               <label className="flex h-11 min-w-0 items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-slate-400 focus-within:border-sky-400 sm:max-w-md">
                 <Search size={17} />
                 <input
@@ -1200,7 +1200,7 @@ export default function TrainingCourseDashboard() {
               </label>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
+            <div className="min-h-0 flex-1 overflow-auto p-2 sm:p-6">
               <table className="w-full min-w-[960px] border-collapse text-left text-sm">
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
@@ -1271,7 +1271,7 @@ export default function TrainingCourseDashboard() {
               </table>
             </div>
 
-            <footer className="flex items-center justify-between border-t border-slate-200 px-5 py-3 text-xs text-slate-500 sm:px-7">
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-500 sm:px-7">
               <span>Menampilkan {filteredRecipients.length} mahasiswa</span>
               <button
                 type="button"
@@ -1287,7 +1287,7 @@ export default function TrainingCourseDashboard() {
 
       {selectedApplicant && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-2 backdrop-blur-[2px] sm:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) setSelectedApplicant(null);
           }}
@@ -1296,9 +1296,9 @@ export default function TrainingCourseDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="dashboard-applicant-profile-title"
-            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[96dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[88vh]"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+            <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
               <div>
                 <p className="text-xs font-medium text-sky-700">
                   Applicant Profile · Batch {selectedApplicant.batch}
@@ -1319,7 +1319,7 @@ export default function TrainingCourseDashboard() {
                 <X size={20} />
               </button>
             </header>
-            <dl className="grid grid-cols-1 gap-4 overflow-y-auto px-6 py-5 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 overflow-y-auto px-4 py-4 text-sm sm:grid-cols-2 sm:px-6 sm:py-5">
               {[
                 ["Program Beasiswa", selectedApplicant.profile.pendaftaran],
                 ["Timestamp", selectedApplicant.profile.timestamp],
@@ -1357,7 +1357,7 @@ export default function TrainingCourseDashboard() {
                 </dd>
               </div>
             </dl>
-            <footer className="flex justify-end border-t border-slate-100 px-6 py-4">
+            <footer className="flex justify-end border-t border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
               <button
                 type="button"
                 onClick={() => setSelectedApplicant(null)}
@@ -1372,7 +1372,7 @@ export default function TrainingCourseDashboard() {
 
       {batchToDelete && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[2px] sm:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget && deletingBatchId === null) {
               setBatchToDelete(null);
@@ -1384,7 +1384,7 @@ export default function TrainingCourseDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-batch-title"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
           >
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600">
               <Trash2 size={22} />
@@ -1401,7 +1401,7 @@ export default function TrainingCourseDashboard() {
                 {batchDeleteError}
               </p>
             )}
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex flex-col-reverse justify-end gap-2 sm:flex-row sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -1429,7 +1429,7 @@ export default function TrainingCourseDashboard() {
 
       {applicantToDelete && (
         <div
-          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[2px] sm:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget && deletingApplicantId === null) {
               setApplicantToDelete(null);
@@ -1441,7 +1441,7 @@ export default function TrainingCourseDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-applicant-title"
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
           >
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-100 text-rose-600">
               <Trash2 size={22} />
@@ -1458,7 +1458,7 @@ export default function TrainingCourseDashboard() {
                 {applicantDeleteError}
               </p>
             )}
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 flex flex-col-reverse justify-end gap-2 sm:flex-row sm:gap-3">
               <button
                 type="button"
                 onClick={() => {

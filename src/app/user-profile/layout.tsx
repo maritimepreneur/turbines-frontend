@@ -11,7 +11,7 @@ export default function UserProfileLayout({
         <ProtectedRoute>
             <div className="flex min-h-screen">
                 <Sidebar />
-                <main className="flex-1 ml-0 lg:ml-64 pt-16 lg:pt-0 p-6 bg-slate-50">{children}</main>
+                <main className="min-w-0 flex-1 ml-0 bg-slate-50 p-3 pt-16 sm:p-6 sm:pt-16 lg:ml-64 lg:pt-0">{children}</main>
             </div>
         </ProtectedRoute>
     );

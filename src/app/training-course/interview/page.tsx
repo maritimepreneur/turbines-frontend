@@ -193,8 +193,8 @@ export default function InterviewPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f8fe] text-slate-900">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+    <div className="min-h-screen min-w-0 bg-[#f5f8fe] text-slate-900">
+      <header className="mb-5 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-start sm:gap-4">
         <div>
           <p className="text-sm text-slate-500">
             Training Course / <span className="font-medium text-slate-700">Interview Screening</span>
@@ -203,7 +203,7 @@ export default function InterviewPage() {
             Scholarship Interview Screening
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <div className="relative">
             <button
               type="button"
@@ -273,7 +273,7 @@ export default function InterviewPage() {
       )}
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between sm:px-6">
+        <div className="flex flex-col gap-4 border-b border-slate-100 px-4 py-4 lg:flex-row lg:items-center lg:justify-between sm:px-6">
           <div className="flex gap-1 overflow-x-auto">
             {statusTabs.map((status) => (
               <button
@@ -291,11 +291,11 @@ export default function InterviewPage() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
             <select
               value={selectedScholarship}
               onChange={(event) => setSelectedScholarship(event.target.value)}
-              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-sky-400"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-sky-400 sm:w-auto"
               aria-label="Filter by scholarship"
             >
               {scholarshipOptions.map((scholarship) => (
@@ -319,7 +319,7 @@ export default function InterviewPage() {
               onClick={() => void loadApplicants()}
               disabled={isLoading}
               aria-label="Refresh interview applicants"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
             >
               <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
               Refresh
@@ -408,7 +408,7 @@ export default function InterviewPage() {
 
       {selectedApplicant && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-2 backdrop-blur-[2px] sm:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) setSelectedApplicant(null);
           }}
@@ -417,9 +417,9 @@ export default function InterviewPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="applicant-detail-title"
-            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[96dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[88vh]"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+            <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
               <div>
                 <p className="text-xs font-medium text-sky-700">Applicant Profile</p>
                 <h2 id="applicant-detail-title" className="mt-1 text-xl font-semibold text-slate-950">
@@ -435,7 +435,7 @@ export default function InterviewPage() {
                 <X size={20} />
               </button>
             </header>
-            <dl className="grid grid-cols-1 gap-4 overflow-y-auto px-6 py-5 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 overflow-y-auto px-4 py-4 text-sm sm:grid-cols-2 sm:px-6 sm:py-5">
               {[
                 ["Batch", `Batch ${selectedApplicant.batch}`],
                 ["Program Beasiswa", selectedApplicant.profile.pendaftaran],
@@ -474,7 +474,7 @@ export default function InterviewPage() {
                 </dd>
               </div>
             </dl>
-            <footer className="flex justify-end border-t border-slate-100 px-6 py-4">
+            <footer className="flex justify-end border-t border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
               <button
                 type="button"
                 onClick={() => setSelectedApplicant(null)}

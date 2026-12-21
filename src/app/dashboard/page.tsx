@@ -10,7 +10,7 @@ export default function Home() {
 
   return (
     <ProtectedRoute>
-      <main className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-0 relative" style={{ backgroundImage: 'url(/dashboard-background.jpg)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
+      <main className="relative flex min-h-dvh flex-col items-center justify-center px-4 py-8 sm:px-6" style={{ backgroundImage: 'url(/dashboard-background.jpg)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
 
         {/* Welcome Message - Mobile */}
         <div className="sm:hidden mb-6 text-center relative z-10">
@@ -19,8 +19,8 @@ export default function Home() {
         </div>
 
         {/* Title */}
-        <h1 className="text-5xl font-bold italic text-white drop-shadow-lg relative z-10">Turbines</h1>
-        <p className="text-white mb-10 text-center drop-shadow-md relative z-10">
+        <h1 className="relative z-10 text-4xl font-bold italic text-white drop-shadow-lg sm:text-5xl">Turbines</h1>
+        <p className="relative z-10 mb-8 text-center text-sm text-white drop-shadow-md sm:mb-10 sm:text-base">
           Welcome <span className="font-semibold">{user?.username}</span> to Turbines
         </p>
 
@@ -30,12 +30,13 @@ export default function Home() {
             flex
             flex-col
             sm:flex-row
-            gap-6
+            gap-4
             w-full
             max-w-5xl
             justify-center
             items-stretch
             flex-wrap
+            sm:gap-6
           "
         >
           {/* BizDev - Visible to Admin & BizDev */}
