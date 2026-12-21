@@ -8,16 +8,28 @@ import { Pagination } from "@/components/table/Pagination";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import { EmptyState } from "@/components/table/EmptyState";
 import { Plus, Pencil, Trash2, Send, RefreshCw, X } from "lucide-react";
+import { getTrainingBatches, type TrainingBatch } from "@/services/trainingBatchService";
 
 interface FormDataItem {
   id: number;
   batch_number: number;
+  timestamp: string;
   nama_lengkap: string;
+  email_aktif?: string | null;
   nomor_whatsapp: string;
+  tempat_lahir: string;
+  tanggal_lahir?: string | null;
+  jenis_kelamin: string;
+  alamat_ktp: string;
   domisili: string;
   pendaftaran: string;
-  instansi_pendidikan_akhir: string;
   prodi: string;
+  status_pendidikan: string;
+  jenjang_pendidikan?: string | null;
+  instansi_pendidikan_akhir: string;
+  asal_instansi?: string | null;
+  link_cv: string;
+  esai_motivasi?: string | null;
   status: string;
   selection_status: string | null;
   is_email_sent?: boolean | null;
@@ -31,11 +43,59 @@ const LEVEL_TITLES: Record<string, string> = {
   executive: "Executive",
 };
 
-const extractList = (d: any): any[] => {
-  if (Array.isArray(d)) return d;
-  if (Array.isArray(d?.data)) return d.data;
-  if (Array.isArray(d?.data?.list)) return d.data.list;
-  return [];
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object";
+}
+
+function isFormDataItem(value: unknown): value is FormDataItem {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.id === "number" &&
+    typeof value.batch_number === "number" &&
+    typeof value.timestamp === "string" &&
+    typeof value.nama_lengkap === "string" &&
+    typeof value.nomor_whatsapp === "string" &&
+    typeof value.tempat_lahir === "string" &&
+    typeof value.jenis_kelamin === "string" &&
+    typeof value.alamat_ktp === "string" &&
+    typeof value.domisili === "string" &&
+    typeof value.pendaftaran === "string" &&
+    typeof value.prodi === "string" &&
+    typeof value.status_pendidikan === "string" &&
+    typeof value.instansi_pendidikan_akhir === "string" &&
+    typeof value.link_cv === "string" &&
+    typeof value.status === "string" &&
+    (value.selection_status === null || typeof value.selection_status === "string") &&
+    (value.email_aktif === undefined || value.email_aktif === null || typeof value.email_aktif === "string") &&
+    (value.tanggal_lahir === undefined || value.tanggal_lahir === null || typeof value.tanggal_lahir === "string") &&
+    (value.jenjang_pendidikan === undefined || value.jenjang_pendidikan === null || typeof value.jenjang_pendidikan === "string") &&
+    (value.asal_instansi === undefined || value.asal_instansi === null || typeof value.asal_instansi === "string") &&
+    (value.esai_motivasi === undefined || value.esai_motivasi === null || typeof value.esai_motivasi === "string") &&
+    (value.is_email_sent === undefined ||
+      value.is_email_sent === null ||
+      typeof value.is_email_sent === "boolean")
+  );
+}
+
+const extractList = (value: unknown): FormDataItem[] => {
+  let candidate: unknown;
+  if (Array.isArray(value)) {
+    candidate = value;
+  } else if (isRecord(value)) {
+    if (Array.isArray(value.data)) {
+      candidate = value.data;
+    } else if (isRecord(value.data) && Array.isArray(value.data.list)) {
+      candidate = value.data.list;
+    }
+  }
+  if (!Array.isArray(candidate)) {
+    throw new Error("Respons daftar peserta tidak sesuai format.");
+  }
+  const items = candidate.filter(isFormDataItem);
+  if (items.length !== candidate.length) {
+    throw new Error("Respons daftar peserta tidak sesuai format.");
+  }
+  return items;
 };
 
 export default function RegistrationLevelPage() {
@@ -55,13 +115,28 @@ export default function RegistrationLevelPage() {
   const [editingItem, setEditingItem] = useState<FormDataItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sendingId, setSendingId] = useState<number | null>(null);
+  const [batches, setBatches] = useState<TrainingBatch[]>([]);
+  const [activeBatchNumber, setActiveBatchNumber] = useState(1);
+  const [batchError, setBatchError] = useState("");
   const [formState, setFormState] = useState({
     batch_number: 1,
+    tempat_lahir: "",
+    jenis_kelamin: "",
+    alamat_ktp: "",
+    domisili: "",
     nama_lengkap: "",
+    email_aktif: "",
     nomor_whatsapp: "",
     pendaftaran: defaultProgram,
+    tanggal_lahir: "",
+    prodi: "",
+    jenjang_pendidikan: "",
+    status_pendidikan: "",
     instansi_pendidikan_akhir: "",
-    status: "Active",
+    asal_instansi: "",
+    link_cv: "",
+    esai_motivasi: "",
+    status: "Pending",
   });
 
   useEffect(() => {
@@ -86,9 +161,29 @@ export default function RegistrationLevelPage() {
     }
   }, []);
 
+  const fetchBatches = useCallback(async () => {
+    setBatchError("");
+    try {
+      const loaded = await getTrainingBatches();
+      setBatches(loaded);
+      setActiveBatchNumber(
+        loaded.find((batch) => batch.is_active)?.batch_number ??
+          loaded[loaded.length - 1]?.batch_number ??
+          1,
+      );
+    } catch (err) {
+      console.error("Error fetching training batches:", err);
+      setBatchError("Gagal memuat daftar batch.");
+    }
+  }, []);
+
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    void fetchBatches();
+  }, [fetchBatches]);
 
   const filteredData = useMemo(() => {
     let result = [...data];
@@ -138,12 +233,24 @@ export default function RegistrationLevelPage() {
   const openAddModal = () => {
     setEditingItem(null);
     setFormState({
-      batch_number: 1,
+      batch_number: activeBatchNumber,
+      tempat_lahir: "",
+      jenis_kelamin: "",
+      alamat_ktp: "",
+      domisili: "",
       nama_lengkap: "",
+      email_aktif: "",
       nomor_whatsapp: "",
       pendaftaran: defaultProgram,
+      tanggal_lahir: "",
+      prodi: "",
+      jenjang_pendidikan: "",
+      status_pendidikan: "",
       instansi_pendidikan_akhir: "",
-      status: "Active",
+      asal_instansi: "",
+      link_cv: "",
+      esai_motivasi: "",
+      status: "Pending",
     });
     setIsModalOpen(true);
   };
@@ -152,36 +259,51 @@ export default function RegistrationLevelPage() {
     setEditingItem(item);
     setFormState({
       batch_number: item.batch_number || 1,
+      tempat_lahir: item.tempat_lahir || "",
+      jenis_kelamin: item.jenis_kelamin || "",
+      alamat_ktp: item.alamat_ktp || "",
+      domisili: item.domisili || "",
       nama_lengkap: item.nama_lengkap || "",
+      email_aktif: item.email_aktif || "",
       nomor_whatsapp: item.nomor_whatsapp || "",
       pendaftaran: item.pendaftaran || defaultProgram,
+      tanggal_lahir: item.tanggal_lahir || "",
+      prodi: item.prodi || "",
+      jenjang_pendidikan: item.jenjang_pendidikan || "",
+      status_pendidikan: item.status_pendidikan || "",
       instansi_pendidikan_akhir: item.instansi_pendidikan_akhir || "",
-      status: item.status || "Active",
+      asal_instansi: item.asal_instansi || "",
+      link_cv: item.link_cv || "",
+      esai_motivasi: item.esai_motivasi || "",
+      status: item.status || "Pending",
     });
     setIsModalOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (batches.length === 0) {
+      setBatchError("Tidak dapat menyimpan peserta karena daftar batch belum tersedia.");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const payload = { ...formState, batch_number: Number(formState.batch_number) };
+      const payload = {
+        ...formState,
+        batch_number: Number(formState.batch_number),
+        timestamp: editingItem?.timestamp || new Date().toISOString(),
+      };
       if (editingItem) {
         await axiosInstance.put(`/api/formdata/${editingItem.id}/`, payload);
         setData((prev) =>
           prev.map((d) => (d.id === editingItem.id ? { ...d, ...payload } : d))
         );
       } else {
-        const res = await axiosInstance.post("/api/formdata/create/", payload).catch(() =>
-          axiosInstance.post("/api/formdata/", payload)
-        );
-        const created = res?.data?.data || {
-          ...payload,
-          id: Date.now(),
-          domisili: "-",
-          prodi: "-",
-          selection_status: "Pending",
-        };
+        const res = await axiosInstance.post("/api/formdata/create", payload);
+        const created = res.data?.data;
+        if (!created || typeof created.id !== "number") {
+          throw new Error("Respons pembuatan peserta tidak sesuai format.");
+        }
         setData((prev) => [created, ...prev]);
       }
       setIsModalOpen(false);
@@ -247,6 +369,12 @@ export default function RegistrationLevelPage() {
           </button>
         </div>
       </div>
+
+      {batchError && (
+        <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {batchError}
+        </p>
+      )}
 
       {/* Table Card */}
       <div className="bg-white rounded-2xl shadow-xs border border-slate-200/70 p-4 sm:p-6 text-slate-900">
@@ -357,7 +485,7 @@ export default function RegistrationLevelPage() {
       {/* Modal Add / Edit */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <h3 className="text-lg font-bold text-slate-900">
                 {editingItem ? "Edit Peserta" : `Tambah Peserta (${title})`}
@@ -371,19 +499,29 @@ export default function RegistrationLevelPage() {
             </div>
 
             <form onSubmit={handleSave} className="p-6 space-y-4 text-sm">
+              {batchError && (
+                <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                  {batchError}
+                </p>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">Batch</label>
-                  <input
-                    type="number"
-                    min={1}
+                  <select
                     required
+                    disabled={batches.length === 0}
                     value={formState.batch_number}
                     onChange={(e) =>
                       setFormState({ ...formState, batch_number: Number(e.target.value) })
                     }
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  />
+                  >
+                    {batches.map((batch) => (
+                      <option key={batch.id} value={batch.batch_number}>
+                        Batch {batch.batch_number}{batch.is_active ? " (Active)" : ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">Level Program</label>
@@ -413,7 +551,49 @@ export default function RegistrationLevelPage() {
                 />
               </div>
 
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={formState.email_aktif}
+                  onChange={(e) => setFormState({ ...formState, email_aktif: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Tempat Lahir</label>
+                  <input
+                    type="text"
+                    required
+                    value={formState.tempat_lahir}
+                    onChange={(e) => setFormState({ ...formState, tempat_lahir: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Tanggal Lahir</label>
+                  <input
+                    type="date"
+                    value={formState.tanggal_lahir}
+                    onChange={(e) => setFormState({ ...formState, tanggal_lahir: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Jenis Kelamin</label>
+                  <select
+                    required
+                    value={formState.jenis_kelamin}
+                    onChange={(e) => setFormState({ ...formState, jenis_kelamin: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  >
+                    <option value="">Pilih jenis kelamin</option>
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
+                </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">WhatsApp</label>
                   <input
@@ -442,11 +622,92 @@ export default function RegistrationLevelPage() {
                 <label className="block font-medium text-slate-700 mb-1">Instansi</label>
                 <input
                   type="text"
+                  required
                   value={formState.instansi_pendidikan_akhir}
                   onChange={(e) =>
                     setFormState({ ...formState, instansi_pendidikan_akhir: e.target.value })
                   }
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Pendidikan Terakhir</label>
+                  <input
+                    type="text"
+                    value={formState.jenjang_pendidikan}
+                    onChange={(e) => setFormState({ ...formState, jenjang_pendidikan: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Program Studi</label>
+                  <input
+                    type="text"
+                    required
+                    value={formState.prodi}
+                    onChange={(e) => setFormState({ ...formState, prodi: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Asal Instansi</label>
+                  <input
+                    type="text"
+                    value={formState.asal_instansi}
+                    onChange={(e) => setFormState({ ...formState, asal_instansi: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">Status Pendidikan</label>
+                  <input
+                    type="text"
+                    required
+                    value={formState.status_pendidikan}
+                    onChange={(e) => setFormState({ ...formState, status_pendidikan: e.target.value })}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Alamat KTP</label>
+                <input
+                  type="text"
+                  required
+                  value={formState.alamat_ktp}
+                  onChange={(e) => setFormState({ ...formState, alamat_ktp: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Domisili</label>
+                <input
+                  type="text"
+                  required
+                  value={formState.domisili}
+                  onChange={(e) => setFormState({ ...formState, domisili: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Link CV</label>
+                <input
+                  type="url"
+                  required
+                  value={formState.link_cv}
+                  onChange={(e) => setFormState({ ...formState, link_cv: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Esai Motivasi</label>
+                <textarea
+                  rows={5}
+                  value={formState.esai_motivasi}
+                  onChange={(e) => setFormState({ ...formState, esai_motivasi: e.target.value })}
+                  className="w-full resize-y rounded-xl border border-slate-200 px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
 

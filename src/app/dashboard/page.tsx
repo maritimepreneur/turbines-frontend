@@ -77,16 +77,18 @@ export default function Home() {
             </div>
           )}
 
-          {/* Employee - Visible to Every Authenticated User */}
-          <div className="animate-[fadeInUp_0.6s_ease-out_0.4s_both]">
-            <RoleCard
-              title="Employee"
-              color="bg-yellow-500"
-              textColor="text-yellow-500"
-              icon={<UserCircle2 size={28} />}
-              href="/employee/profile"
-            />
-          </div>
+          {/* Employee */}
+          {['admin', 'employee', 'user'].includes(user?.role?.toLowerCase() || '') && (
+            <div className="animate-[fadeInUp_0.6s_ease-out_0.4s_both]">
+              <RoleCard
+                title="Employee"
+                color="bg-yellow-500"
+                textColor="text-yellow-500"
+                icon={<UserCircle2 size={28} />}
+                href="/employee/profile"
+              />
+            </div>
+          )}
 
           {/* Human Resources - Visible to Admin & HR */}
           {['admin', 'human resources', 'hr'].includes(user?.role?.toLowerCase() || '') && (
@@ -101,14 +103,18 @@ export default function Home() {
             </div>
           )}
 
-          {/* Training Course - Visible to Admin & Training */}
-          {['admin', 'training course', 'training', 'trainer'].includes(user?.role?.toLowerCase() || '') && (
+          {/* Training Course */}
+          {['admin', 'training course', 'training', 'trainer', 'scholarship_applicant'].includes(user?.role?.toLowerCase() || '') && (
             <RoleCard
               title="Training Course"
               color="bg-purple-500"
               textColor="text-purple-500"
               icon={<GraduationCap size={20} />}
-              href="/training-course/dashboard"
+              href={
+                user?.role?.toUpperCase() === 'SCHOLARSHIP_APPLICANT'
+                  ? '/training-course/scholarships'
+                  : '/training-course/dashboard'
+              }
             />
           )}
 

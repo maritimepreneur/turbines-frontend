@@ -2,18 +2,33 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const role = user?.role.toUpperCase();
+  const isScholarshipApplicant = role === 'SCHOLARSHIP_APPLICANT';
+  const isEmployee = role === 'EMPLOYEE';
+  const hasRoleAccess =
+    (!isScholarshipApplicant && !isEmployee) ||
+    (isScholarshipApplicant &&
+      (pathname === '/dashboard' || pathname === '/training-course/scholarships')) ||
+    (isEmployee &&
+      (pathname === '/dashboard' ||
+        pathname.startsWith('/employee/') ||
+        pathname === '/user-profile'));
+  const roleHome = '/dashboard';
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push('/login');
+      router.replace('/login');
+    } else if (!isLoading && isAuthenticated && !hasRoleAccess) {
+      router.replace(roleHome);
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [hasRoleAccess, isAuthenticated, isLoading, roleHome, router]);
 
   // Loading state
   if (isLoading) {
@@ -28,7 +43,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   }
 
   // Kalo belum login, return null (bakal redirect)
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !hasRoleAccess) {
     return null;
   }
 

@@ -1,366 +1,426 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import axiosInstance from "@/lib/axios";
-import { SearchBar } from "@/components/table/SearchBar";
-import { Pagination } from "@/components/table/Pagination";
-import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { EmptyState } from "@/components/table/EmptyState";
-import { Plus, Pencil, Trash2, Send, RefreshCw, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { CheckCircle2, Plus, X } from "lucide-react";
 
-interface SpecializationItem {
+type ScholarshipType = {
   id: number;
-  code: string;
   name: string;
-  description: string;
-}
-
-const extractList = (d: any): any[] => {
-  if (Array.isArray(d)) return d;
-  if (Array.isArray(d?.data)) return d.data;
-  if (Array.isArray(d?.data?.list)) return d.data.list;
-  return [];
+  coverage: string;
+  summary: string;
+  programs: string[];
+  quota: number;
+  enrolled: number;
+  active: boolean;
+  eligibility: string[];
 };
 
-const initialTypeState = {
-  code: "",
+const initialTypes: ScholarshipType[] = [
+  {
+    id: 1,
+    name: "Beasiswa Penuh (Full Grant)",
+    coverage: "100% Biaya Pelatihan + Lab Kit",
+    summary: "100% Biaya · Foundation, Foundation & Spec",
+    programs: ["Foundation", "Foundation & Spec"],
+    quota: 25,
+    enrolled: 18,
+    active: true,
+    eligibility: [
+      "IPK minimal 3.25 atau surat rekomendasi dosen pembimbing",
+      "Lulus seleksi administrasi Form Data dan wawancara teknis",
+      "Berkomitmen menyelesaikan seluruh modul hingga proyek akhir",
+    ],
+  },
+  {
+    id: 2,
+    name: "Beasiswa Prestasi (Merit)",
+    coverage: "75% Biaya Pelatihan",
+    summary: "75% Biaya · Specialization",
+    programs: ["Specialization"],
+    quota: 20,
+    enrolled: 14,
+    active: true,
+    eligibility: [
+      "Memiliki prestasi akademik atau non-akademik",
+      "Lulus seleksi administrasi dan wawancara",
+      "Berkomitmen mengikuti program sampai selesai",
+    ],
+  },
+  {
+    id: 3,
+    name: "Co-Funding Mitra Industri",
+    coverage: "50% Biaya oleh Mitra Industri",
+    summary: "50% Mitra · Executive",
+    programs: ["Executive"],
+    quota: 10,
+    enrolled: 6,
+    active: true,
+    eligibility: [
+      "Memenuhi kriteria program Executive",
+      "Lulus proses seleksi mitra industri",
+      "Bersedia mengikuti ketentuan dari mitra",
+    ],
+  },
+  {
+    id: 4,
+    name: "Subsidi Ujian & Sertifikasi",
+    coverage: "Biaya Ujian 100%",
+    summary: "Ujian 100% · Semua Jalur",
+    programs: ["Foundation", "Specialization", "Foundation & Spec", "Executive"],
+    quota: 15,
+    enrolled: 9,
+    active: true,
+    eligibility: [
+      "Terdaftar pada salah satu jalur program",
+      "Menyelesaikan modul pembelajaran yang diwajibkan",
+      "Memenuhi persyaratan untuk mengikuti ujian sertifikasi",
+    ],
+  },
+];
+
+const emptyNewType = {
   name: "",
-  description: "",
+  coverage: "",
+  programs: "",
+  quota: "",
 };
 
 export default function ScholarshipsTypePage() {
-  const [data, setData] = useState<SpecializationItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [types, setTypes] = useState(initialTypes);
+  const [selectedId, setSelectedId] = useState(initialTypes[0].id);
+  const [quotaDraft, setQuotaDraft] = useState(String(initialTypes[0].quota));
+  const [quotaNotice, setQuotaNotice] = useState("");
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newType, setNewType] = useState(emptyNewType);
+  const [formError, setFormError] = useState("");
 
-  // Modal & Action States
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<SpecializationItem | null>(null);
-  const [formState, setFormState] = useState(initialTypeState);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [sendingId, setSendingId] = useState<number | null>(null);
+  const selectedType = types.find((type) => type.id === selectedId) ?? types[0];
+  const enrolledPercent = selectedType
+    ? Math.round((selectedType.enrolled / selectedType.quota) * 100)
+    : 0;
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
+  const selectType = (type: ScholarshipType) => {
+    setSelectedId(type.id);
+    setQuotaDraft(String(type.quota));
+    setQuotaNotice("");
+  };
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      let res;
-      try {
-        res = await axiosInstance.get("/api/specializations/");
-      } catch {
-        res = await axiosInstance.post("/api/specializations/", { page_number: 1, page_size: 1000 });
-      }
-      setData(extractList(res.data));
-    } catch (err) {
-      console.error("Error fetching specializations:", err);
-      setData([]);
-    } finally {
-      setIsLoading(false);
+  const saveQuota = () => {
+    const quota = Number(quotaDraft);
+    if (!Number.isInteger(quota) || quota < selectedType.enrolled || quota < 1) {
+      setQuotaNotice(`Kuota maksimal harus minimal ${selectedType.enrolled} kursi.`);
+      return;
     }
-  }, []);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const filteredData = useMemo(() => {
-    let result = [...data];
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (item) =>
-          item.name?.toLowerCase().includes(q) ||
-          item.code?.toLowerCase().includes(q) ||
-          item.description?.toLowerCase().includes(q)
-      );
-    }
-    result.sort((a, b) =>
-      (a.name || "").trim().localeCompare((b.name || "").trim(), undefined, {
-        sensitivity: "base",
-        numeric: true,
-      })
+    setTypes((current) =>
+      current.map((type) => (type.id === selectedId ? { ...type, quota } : type)),
     );
-    return result;
-  }, [data, search]);
-
-  const paginatedData = useMemo(() => {
-    if (itemsPerPage >= 99999) return filteredData;
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredData.slice(start, start + itemsPerPage);
-  }, [filteredData, currentPage, itemsPerPage]);
-
-  const totalPages =
-    filteredData.length === 0
-      ? 0
-      : Math.max(1, Math.ceil(filteredData.length / (itemsPerPage >= 99999 ? filteredData.length : itemsPerPage)));
-
-  const openAddModal = () => {
-    setEditingItem(null);
-    setFormState(initialTypeState);
-    setIsModalOpen(true);
+    setQuotaNotice("Kuota berhasil disimpan.");
   };
 
-  const openEditModal = (item: SpecializationItem) => {
-    setEditingItem(item);
-    setFormState({
-      code: item.code || "",
-      name: item.name || "",
-      description: item.description || "",
-    });
-    setIsModalOpen(true);
-  };
+  const addType = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const quota = Number(newType.quota);
+    const programs = newType.programs
+      .split(",")
+      .map((program) => program.trim())
+      .filter(Boolean);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const payload = { ...formState };
-      if (editingItem) {
-        await axiosInstance.put(`/api/specializations/${editingItem.id}/`, payload);
-        setData((prev) =>
-          prev.map((d) => (d.id === editingItem.id ? { ...d, ...payload } : d))
-        );
-      } else {
-        const res = await axiosInstance.post("/api/specializations/create/", payload).catch(() =>
-          axiosInstance.post("/api/specializations/", payload)
-        );
-        const created = res?.data?.data || { ...payload, id: Date.now() };
-        setData((prev) => [created, ...prev]);
-      }
-      setIsModalOpen(false);
-    } catch (err) {
-      console.error("Error saving specialization:", err);
-      alert("Gagal menyimpan tipe beasiswa / spesialisasi.");
-    } finally {
-      setIsSubmitting(false);
+    if (!Number.isInteger(quota) || quota < 1 || programs.length === 0) {
+      setFormError("Isi kuota dengan angka lebih dari 0 dan minimal satu jalur program.");
+      return;
     }
-  };
 
-  const handleDelete = async (item: SpecializationItem) => {
-    if (!confirm(`Hapus tipe "${item.name}" (${item.code})?`)) return;
-    try {
-      await axiosInstance.delete(`/api/specializations/${item.id}/`);
-      setData((prev) => prev.filter((d) => d.id !== item.id));
-    } catch (err) {
-      console.error("Error deleting specialization:", err);
-      alert("Gagal menghapus data.");
-    }
-  };
+    const created: ScholarshipType = {
+      id: Date.now(),
+      name: newType.name.trim(),
+      coverage: newType.coverage.trim(),
+      summary: `${newType.coverage.trim()} · ${programs.join(", ")}`,
+      programs,
+      quota,
+      enrolled: 0,
+      active: true,
+      eligibility: [
+        "Memenuhi persyaratan administrasi program",
+        "Lulus proses seleksi yang berlaku",
+        "Berkomitmen menyelesaikan seluruh modul",
+      ],
+    };
 
-  const handleSend = async (item: SpecializationItem) => {
-    setSendingId(item.id);
-    try {
-      await axiosInstance.post(`/api/specializations/${item.id}/send/`).catch(() => null);
-      alert(`Detail spesialisasi "${item.name}" (${item.code}) berhasil dikirim / dibagikan!`);
-    } finally {
-      setSendingId(null);
-    }
+    setTypes((current) => [...current, created]);
+    setSelectedId(created.id);
+    setQuotaDraft(String(created.quota));
+    setQuotaNotice("");
+    setNewType(emptyNewType);
+    setFormError("");
+    setIsAddModalOpen(false);
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-full">
-      {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="min-h-screen bg-[#f5f8fe] text-slate-900">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Training Course / <span className="text-slate-600 font-medium">Scholarships Type</span>
+          <p className="text-xs text-slate-500 sm:text-sm">
+            Training Course /{" "}
+            <span className="font-medium text-slate-700">Scholarships Type</span>
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-1 text-slate-900">
-            Scholarships Type &amp; Specializations
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            Tipe &amp; Skema Beasiswa
           </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Pilih salah satu tipe di sebelah kiri untuk melihat detail cakupan, kuota, dan syarat kelayakannya.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setFormError("");
+            setIsAddModalOpen(true);
+          }}
+          className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-800"
+        >
+          <Plus size={16} />
+          Tambah Tipe
+        </button>
+      </header>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs sm:text-sm bg-slate-100 text-slate-600 px-3 py-1.5 rounded-full font-medium">
-            Total: <strong className="text-slate-900">{filteredData.length}</strong> types
-          </span>
-          <button
-            onClick={openAddModal}
-            className="inline-flex items-center gap-2 bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-sky-700 transition shadow-xs"
-          >
-            <Plus size={16} />
-            <span>Tambah Tipe</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Card */}
-      <div className="bg-white rounded-2xl shadow-xs border border-slate-200/70 p-4 sm:p-6 text-slate-900">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="w-full sm:max-w-xs">
-            <SearchBar
-              value={search}
-              onChange={setSearch}
-              placeholder="Search name, code, description..."
-            />
-          </div>
-          <button
-            onClick={fetchData}
-            disabled={isLoading}
-            className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-200 transition disabled:opacity-50"
-          >
-            <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
-            {isLoading ? "Loading..." : "Refresh"}
-          </button>
-        </div>
-
-        {isLoading && data.length === 0 ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="inline-block w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : (
-          <ResponsiveTable<SpecializationItem>
-            columns={[
-              { header: "No", render: (_, i) => (currentPage - 1) * itemsPerPage + i + 1 },
-              {
-                header: "Code",
-                render: (item) => (
-                  <span className="font-mono text-xs font-semibold bg-slate-100 px-2 py-1 rounded-md text-slate-700">
-                    {item.code}
-                  </span>
-                ),
-              },
-              {
-                header: "Name",
-                accessor: "name",
-                isPrimary: true,
-                cellClassName: "font-semibold text-slate-900",
-              },
-              { header: "Description", accessor: "description" },
-              {
-                header: "Actions",
-                render: (item) => (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleSend(item)}
-                      disabled={sendingId === item.id}
-                      title="Send Detail"
-                      className="p-1.5 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100 transition disabled:opacity-50"
-                    >
-                      <Send size={14} />
-                    </button>
-                    <button
-                      onClick={() => openEditModal(item)}
-                      title="Edit Tipe"
-                      className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition"
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item)}
-                      title="Hapus Tipe"
-                      className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ),
-              },
-            ]}
-            data={paginatedData}
-            keyAccessor={(item) => item.id}
-            showTopBorder={false}
-            emptyState={
-              search ? (
-                <EmptyState type="search" />
-              ) : (
-                <EmptyState title="No scholarship types found" />
-              )
-            }
-          />
-        )}
-
-        {totalPages > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredData.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-            onItemsPerPageChange={(v) => {
-              setItemsPerPage(v);
-              setCurrentPage(1);
-            }}
-          />
-        )}
-      </div>
-
-      {/* Modal Add / Edit */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-900">
-                {editingItem ? "Edit Tipe / Spesialisasi" : "Tambah Tipe / Spesialisasi Baru"}
-              </h3>
+      <main className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.3fr)]">
+        <section aria-label="Daftar tipe beasiswa" className="space-y-2">
+          {types.map((type) => {
+            const isSelected = type.id === selectedId;
+            return (
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                key={type.id}
+                type="button"
+                onClick={() => selectType(type)}
+                aria-pressed={isSelected}
+                className={`w-full rounded-xl border bg-white p-3 text-left transition ${
+                  isSelected
+                    ? "border-sky-700 ring-1 ring-sky-700"
+                    : "border-slate-200 hover:border-sky-300"
+                }`}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="text-sm font-semibold text-slate-900">{type.name}</span>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                      type.active
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {type.active ? "Aktif" : "Nonaktif"}
+                  </span>
+                </span>
+                <span className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-sky-800">{type.summary}</span>
+                  <span className="shrink-0 text-slate-500">
+                    {type.enrolled}/{type.quota} kursi
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </section>
+
+        {selectedType && (
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold text-slate-950">{selectedType.name}</h2>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                    selectedType.active
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {selectedType.active ? "Aktif" : "Nonaktif"}
+                </span>
+              </div>
+              <p className="mt-1 text-sm leading-5 text-slate-600">
+                {selectedType.coverage} untuk mahasiswa yang memenuhi kriteria dan lolos tahap seleksi.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  setTypes((current) =>
+                    current.map((type) =>
+                      type.id === selectedId ? { ...type, active: !type.active } : type,
+                    ),
+                  )
+                }
+                className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              >
+                {selectedType.active ? "Nonaktifkan Tipe" : "Aktifkan Tipe"}
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs text-slate-500">Cakupan Biaya</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">{selectedType.coverage}</p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs text-slate-500">Jalur Berlaku</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">
+                  {selectedType.programs.join(", ")}
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs text-slate-500">Kuota Terisi</p>
+                <p className="mt-1 text-sm font-semibold text-sky-800">
+                  {selectedType.enrolled} / {selectedType.quota} kursi ({enrolledPercent}%)
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <h3 className="text-sm font-medium text-slate-800">Syarat &amp; Kelayakan</h3>
+              <ul className="mt-2 space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                {selectedType.eligibility.map((requirement) => (
+                  <li key={requirement} className="flex items-start gap-2 text-xs leading-5 text-slate-600">
+                    <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-sky-700" />
+                    <span>{requirement}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-4 border-t border-slate-100 pt-3">
+              <label htmlFor="scholarship-quota" className="block text-xs text-slate-500">
+                Ubah Kuota Maksimal
+              </label>
+              <div className="mt-1 flex flex-wrap items-start gap-2">
+                <input
+                  id="scholarship-quota"
+                  type="number"
+                  min={selectedType.enrolled}
+                  step={1}
+                  value={quotaDraft}
+                  onChange={(event) => {
+                    setQuotaDraft(event.target.value);
+                    setQuotaNotice("");
+                  }}
+                  className="w-24 rounded-md border border-slate-200 px-2.5 py-1.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                />
+                <button
+                  type="button"
+                  onClick={saveQuota}
+                  className="rounded-md bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-800"
+                >
+                  Simpan Kuota
+                </button>
+                {quotaNotice && (
+                  <p
+                    role="status"
+                    className={`basis-full text-xs ${
+                      quotaNotice.startsWith("Kuota berhasil")
+                        ? "text-emerald-700"
+                        : "text-red-600"
+                    }`}
+                  >
+                    {quotaNotice}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {isAddModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsAddModalOpen(false);
+          }}
+        >
+          <form
+            onSubmit={addType}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-scholarship-type-title"
+            className="w-full max-w-lg rounded-xl bg-white shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h2 id="add-scholarship-type-title" className="text-lg font-semibold text-slate-950">
+                Tambah Tipe Beasiswa
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(false)}
+                aria-label="Tutup"
+                className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4 text-sm">
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">Kode</label>
+            <div className="space-y-4 p-5">
+              <label className="block text-sm font-medium text-slate-700">
+                Nama Tipe
                 <input
-                  type="text"
                   required
-                  placeholder="SPEC-AI"
-                  value={formState.code}
-                  onChange={(e) => setFormState({ ...formState, code: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  value={newType.name}
+                  onChange={(event) => setNewType({ ...newType, name: event.target.value })}
+                  placeholder="Contoh: Beasiswa Prestasi"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                 />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">Nama Tipe / Program</label>
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Cakupan Biaya
                 <input
-                  type="text"
                   required
-                  placeholder="Artificial Intelligence Specialization"
-                  value={formState.name}
-                  onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  value={newType.coverage}
+                  onChange={(event) => setNewType({ ...newType, coverage: event.target.value })}
+                  placeholder="Contoh: 100% Biaya Pelatihan"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                 />
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">Deskripsi</label>
-                <textarea
-                  rows={3}
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Jalur Program
+                <input
                   required
-                  placeholder="Deskripsi singkat program..."
-                  value={formState.description}
-                  onChange={(e) => setFormState({ ...formState, description: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  value={newType.programs}
+                  onChange={(event) => setNewType({ ...newType, programs: event.target.value })}
+                  placeholder="Pisahkan beberapa jalur dengan koma"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                 />
-              </div>
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Kuota Maksimal
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={newType.quota}
+                  onChange={(event) => setNewType({ ...newType, quota: event.target.value })}
+                  placeholder="Contoh: 25"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                />
+              </label>
+              {formError && <p role="alert" className="text-sm text-red-600">{formError}</p>}
+            </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : editingItem ? "Simpan Perubahan" : "Tambah"}
-                </button>
-              </div>
-            </form>
-          </div>
+            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(false)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800"
+              >
+                Tambah Tipe
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

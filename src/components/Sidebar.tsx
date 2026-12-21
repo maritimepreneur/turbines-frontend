@@ -38,6 +38,7 @@ import {
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const searchParams = useSearchParams();
   const moduleFromQuery = searchParams.get("module");
@@ -78,19 +79,34 @@ export default function Sidebar() {
   }, [pathname, moduleFromQuery]);
 
   const visibleMenuItems = useMemo(() => {
-    if (currentActiveModule) {
+    const role = user?.role.toUpperCase();
+    if (role === "SCHOLARSHIP_APPLICANT") {
       return MENU_ITEMS.filter(
+        (item) => item.href === "/training-course/scholarships",
+      );
+    }
+    if (role === "EMPLOYEE") {
+      return MENU_ITEMS.filter((item) => item.module === "employee");
+    }
+    const roleMenuItems =
+      role === "ADMIN"
+        ? MENU_ITEMS.filter(
+            (item) => item.href !== "/training-course/scholarships",
+          )
+        : MENU_ITEMS;
+    if (currentActiveModule) {
+      return roleMenuItems.filter(
         (item) =>
           item.module === "common" || item.module === currentActiveModule,
       );
     }
     if (pathname.startsWith("/training-course")) {
-      return MENU_ITEMS.filter(
+      return roleMenuItems.filter(
         (item) => item.module === "common" || item.module === "training-course",
       );
     }
-    return MENU_ITEMS;
-  }, [currentActiveModule]);
+    return roleMenuItems;
+  }, [currentActiveModule, pathname, user?.role]);
 
   return (
     <>
@@ -431,37 +447,9 @@ const MENU_ITEMS = [
     module: "training-course",
   },
   {
-    label: "Form Data",
-    href: "/training-course/form-data",
-    icon: <FileText size={18} />,
-    module: "training-course",
-  },
-  {
     label: "Interview",
     href: "/training-course/interview",
     icon: <Users size={18} />,
-    module: "training-course",
-  },
-  {
-    label: "Registration",
-    href: "/training-course/registration",
-    icon: <FileText size={18} />,
-    subMenu: [
-      {
-        label: "All",
-        href: "/training-course/form-data/all",
-      },
-      { label: "Foundation", href: "/training-course/form-data/foundation" },
-      {
-        label: "Specialization",
-        href: "/training-course/form-data/specialization",
-      },
-      {
-        label: "Foundation and Specialization",
-        href: "/training-course/form-data/foundation-specialization",
-      },
-      { label: "Executive", href: "/training-course/form-data/executive" },
-    ],
     module: "training-course",
   },
   {
@@ -476,7 +464,6 @@ const MENU_ITEMS = [
     icon: <FileText size={18} />,
     module: "training-course",
   },
-
   {
     label: "Scholarships Type",
     href: "/training-course/scholarships-type",
@@ -508,6 +495,8 @@ function UserSection() {
       ? `/user-profile?module=${currentModule}`
       : "/user-profile";
   }, [pathname]);
+  const roleLabel =
+    user?.role === "SCHOLARSHIP_APPLICANT" ? "Pendaftar Beasiswa" : user?.role;
 
   return (
     <div className="relative border-t pt-4 mt-4 shrink-0">
@@ -530,7 +519,7 @@ function UserSection() {
           <p className="text-sm font-semibold text-gray-800">
             {user?.username}
           </p>
-          <p className="text-xs text-gray-500">{user?.role}</p>
+          <p className="text-xs text-gray-500">{roleLabel}</p>
         </div>
       </button>
 
@@ -542,19 +531,21 @@ function UserSection() {
             <p className="text-sm font-semibold text-gray-800">
               {user?.username}
             </p>
-            <p className="text-xs text-gray-500">{user?.role}</p>
+            <p className="text-xs text-gray-500">{roleLabel}</p>
           </div>
 
           {/* Actions */}
           <div className="mt-2 space-y-1">
-            <Link
-              href={profileHref}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-100 transition"
-            >
-              <UserCircle size={16} className="text-black" />
-              <span className="text-black">User Profile</span>
-            </Link>
+            {user?.role !== "SCHOLARSHIP_APPLICANT" && (
+              <Link
+                href={profileHref}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-100 transition"
+              >
+                <UserCircle size={16} className="text-black" />
+                <span className="text-black">User Profile</span>
+              </Link>
+            )}
             <button
               onClick={logout}
               className="w-full flex items-center gap-2 px-2 py-2 rounded-lg text-red-600 hover:bg-red-50 transition"

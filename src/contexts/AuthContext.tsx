@@ -4,6 +4,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
+import axios from 'axios';
 import axiosInstance from '@/lib/axios';
 
 // Interface untuk User
@@ -151,10 +152,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         throw new Error('Invalid email or password');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Jangan expose detail error internal ke user (keamanan)
-      const status = error.response?.status;
-      const msg: string = error.response?.data?.message ?? error.message ?? 'Login failed';
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const msg = axios.isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message ?? error.message
+        : error instanceof Error
+          ? error.message
+          : 'Login failed';
 
       if (
         status === 401 ||
@@ -169,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Error server atau network
-      if (status >= 500) {
+      if (status !== undefined && status >= 500) {
         throw new Error('Server error, please try again later');
       }
 
