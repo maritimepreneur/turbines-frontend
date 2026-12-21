@@ -9,15 +9,23 @@ import { Eye, EyeOff } from "lucide-react";
 import axios from 'axios';
 import axiosInstance from '@/lib/axios';
 
+type SignupRole = '' | 'EMPLOYEE' | 'SCHOLARSHIP_APPLICANT';
+
 export default function SignUpForm() {
   const router = useRouter();
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    username: string;
+    email: string;
+    password: string;
+    confirm_password: string;
+    role: SignupRole;
+  }>({
     username: '',
     email: '',
     password: '',
     confirm_password: '',
-    role: 'USER', // default role
+    role: '',
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -122,6 +130,25 @@ export default function SignUpForm() {
         placeholder="Enter your email"
         className="w-full mt-1 mb-4 px-4 py-2 border border-blue-400 text-black rounded-xl focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
       />
+
+      {/* Account type */}
+      <label className="text-xs font-semibold text-black">Daftar sebagai</label>
+      <select
+        value={formData.role}
+        onChange={(e) => {
+          const role = e.target.value;
+          if (role === 'EMPLOYEE' || role === 'SCHOLARSHIP_APPLICANT' || role === '') {
+            setFormData({ ...formData, role });
+          }
+        }}
+        disabled={isLoading}
+        required
+        className="w-full mt-1 mb-4 px-4 py-2 border border-blue-400 text-black rounded-xl focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <option value="" disabled>Pilih jenis akun</option>
+        <option value="EMPLOYEE">Employee</option>
+        <option value="SCHOLARSHIP_APPLICANT">Pendaftar Beasiswa</option>
+      </select>
 
       {/* Password */}
       <div>

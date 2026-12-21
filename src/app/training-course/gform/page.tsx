@@ -1,422 +1,318 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import axiosInstance from "@/lib/axios";
-import { SearchBar } from "@/components/table/SearchBar";
-import { Pagination } from "@/components/table/Pagination";
-import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { EmptyState } from "@/components/table/EmptyState";
-import { Plus, Pencil, Trash2, Send, RefreshCw, ExternalLink, X } from "lucide-react";
+import { useState } from "react";
+import axios from "axios";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Eye,
+  Link2,
+  RefreshCw,
+  X,
+} from "lucide-react";
+import {
+  type GoogleFormApplicant,
+} from "@/services/googleFormResponseService";
+import { useGoogleFormResponses } from "@/hooks/useGoogleFormResponses";
 
-interface GformItem {
-  id: number;
-  url: string;
-  name: string;
-  batch: number;
-  date: string;
-  type: string;
-  category: string;
+const mainFormUrl =
+  "https://docs.google.com/forms/d/e/1FAIpQLSe1R72n-tRVSiwYawfC9Z0_p3pbnd5SVMEZp9S1oaet7F8wIA/viewform?usp=dialog";
+
+function formatSubmittedAt(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value || "-"
+    : date.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 }
 
-const extractList = (d: any): any[] => {
-  if (Array.isArray(d)) return d;
-  if (Array.isArray(d?.data)) return d.data;
-  if (Array.isArray(d?.data?.list)) return d.data.list;
-  return [];
-};
-
-const initialGformState = {
-  batch: 1,
-  name: "",
-  url: "",
-  type: "Registration",
-  category: "General",
-  date: new Date().toISOString().split("T")[0],
-};
-
 export default function GformPage() {
-  const [data, setData] = useState<GformItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const {
+    data,
+    error,
+    isPending,
+    isFetching,
+    dataUpdatedAt,
+    refetch,
+  } = useGoogleFormResponses();
+  const [copiedId, setCopiedId] = useState<string | number | null>(null);
+  const [notice, setNotice] = useState("");
+  const [selectedApplicant, setSelectedApplicant] = useState<GoogleFormApplicant | null>(null);
+  const applicants = data?.applicants ?? [];
+  const totalResponses = data?.totalResponses ?? null;
+  const currentMainFormUrl = data?.form.url ?? mainFormUrl;
+  const formTitle = data?.form.title ?? "Formulir Utama Pendaftaran Batch 20";
+  const responsesLoading = isPending || isFetching;
+  const responsesError = error
+    ? axios.isAxiosError<{ message?: string }>(error)
+      ? error.response?.data?.message ?? error.message
+      : error instanceof Error
+        ? error.message
+        : "Respons Google Forms gagal dimuat."
+    : "";
 
-  // Modal & Action States
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<GformItem | null>(null);
-  const [formState, setFormState] = useState(initialGformState);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [sendingId, setSendingId] = useState<number | null>(null);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
-
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
+  const copyLink = async (url: string, id: string | number) => {
     try {
-      let res;
-      try {
-        res = await axiosInstance.get("/api/gform/");
-      } catch {
-        res = await axiosInstance.post("/api/gform/", { page_number: 1, page_size: 1000 });
-      }
-      setData(extractList(res.data));
-    } catch (err) {
-      console.error("Error fetching gform:", err);
-      setData([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const filteredData = useMemo(() => {
-    let result = [...data];
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (item) =>
-          item.name?.toLowerCase().includes(q) ||
-          item.category?.toLowerCase().includes(q) ||
-          item.type?.toLowerCase().includes(q)
-      );
-    }
-    result.sort((a, b) =>
-      (a.name || "").trim().localeCompare((b.name || "").trim(), undefined, {
-        sensitivity: "base",
-        numeric: true,
-      })
-    );
-    return result;
-  }, [data, search]);
-
-  const paginatedData = useMemo(() => {
-    if (itemsPerPage >= 99999) return filteredData;
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredData.slice(start, start + itemsPerPage);
-  }, [filteredData, currentPage, itemsPerPage]);
-
-  const totalPages =
-    filteredData.length === 0
-      ? 0
-      : Math.max(1, Math.ceil(filteredData.length / (itemsPerPage >= 99999 ? filteredData.length : itemsPerPage)));
-
-  const openAddModal = () => {
-    setEditingItem(null);
-    setFormState(initialGformState);
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = (item: GformItem) => {
-    setEditingItem(item);
-    setFormState({
-      batch: item.batch || 1,
-      name: item.name || "",
-      url: item.url || "",
-      type: item.type || "Registration",
-      category: item.category || "General",
-      date: item.date ? item.date.split("T")[0] : new Date().toISOString().split("T")[0],
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const payload = { ...formState, batch: Number(formState.batch) };
-      if (editingItem) {
-        await axiosInstance.put(`/api/gform/${editingItem.id}/`, payload);
-        setData((prev) =>
-          prev.map((d) => (d.id === editingItem.id ? { ...d, ...payload } : d))
-        );
-      } else {
-        const res = await axiosInstance.post("/api/gform/create/", payload).catch(() =>
-          axiosInstance.post("/api/gform/", payload)
-        );
-        const created = res?.data?.data || { ...payload, id: Date.now() };
-        setData((prev) => [created, ...prev]);
-      }
-      setIsModalOpen(false);
-    } catch (err) {
-      console.error("Error saving gform:", err);
-      alert("Gagal menyimpan Google Form.");
-    } finally {
-      setIsSubmitting(false);
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      setNotice("Link berhasil disalin.");
+      window.setTimeout(() => setCopiedId(null), 2000);
+      window.setTimeout(() => setNotice(""), 3000);
+    } catch (error) {
+      console.error("Unable to copy Google Form link:", error);
+      setNotice("Link tidak dapat disalin. Periksa izin clipboard browser.");
     }
   };
 
-  const handleDelete = async (item: GformItem) => {
-    if (!confirm(`Hapus Google Form "${item.name}"?`)) return;
-    try {
-      await axiosInstance.delete(`/api/gform/${item.id}/`);
-      setData((prev) => prev.filter((d) => d.id !== item.id));
-    } catch (err) {
-      console.error("Error deleting gform:", err);
-      alert("Gagal menghapus Google Form.");
-    }
-  };
-
-  const handleSend = async (item: GformItem) => {
-    setSendingId(item.id);
-    try {
-      if (navigator.clipboard && item.url) {
-        await navigator.clipboard.writeText(item.url);
-      }
-      await axiosInstance.post(`/api/gform/${item.id}/send/`).catch(() => null);
-      alert(`Link form "${item.name}" telah disalin & siap dibagikan:\n${item.url}`);
-    } finally {
-      setSendingId(null);
-    }
+  const previewForm = (url: string) => {
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-full">
-      {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Training Course / <span className="text-slate-600 font-medium">Gform</span>
+    <div className="min-h-screen bg-[#f5f8fe] text-slate-900">
+      <header className="mb-5">
+        <p className="text-sm text-slate-500">
+          Training Course / <span className="font-medium text-slate-700">Gform</span>
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          Google Form Intake &amp; Sync
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Pantau respons pendaftaran Batch 12 yang dibaca langsung dari Google Forms.
+        </p>
+      </header>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-800">
+              <Link2 size={20} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-slate-950 sm:text-lg">
+                  {formTitle}
+                </h2>
+              </div>
+              <p className="mt-1 break-all font-mono text-xs text-slate-600">{currentMainFormUrl}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            <button
+              type="button"
+              onClick={() => copyLink(currentMainFormUrl, "main")}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              {copiedId === "main" ? <Check size={14} /> : <Copy size={14} />}
+              {copiedId === "main" ? "Tersalin" : "Salin Link"}
+            </button>
+            <button
+              type="button"
+              onClick={() => previewForm(currentMainFormUrl)}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <ExternalLink size={14} />
+              Pratinjau Form
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
+          <div>
+            <p className="text-xs text-slate-500">Total Respons Masuk</p>
+            <p className="mt-1 text-xl font-semibold text-slate-950">
+              {isPending && totalResponses === null
+                ? "Memuat..."
+                : totalResponses === null
+                  ? "—"
+                  : totalResponses}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Applicant Ditampilkan</p>
+            <p className="mt-1 text-xl font-semibold text-sky-800">{applicants.length}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">Terakhir Diperbarui</p>
+            <p className="mt-1 text-xl font-semibold text-slate-950">
+              {dataUpdatedAt
+                ? new Date(dataUpdatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+                : "Belum disinkronkan"}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-slate-950">Daftar Applicant dari Google Form</h2>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
+                Data Google Forms
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={responsesLoading}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw size={14} className={responsesLoading ? "animate-spin" : ""} />
+              Perbarui Respons
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Respons ditarik dari Google Forms API melalui backend.
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-1 text-slate-900">Google Forms</h1>
+          {responsesError && (
+            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              Gagal memuat respons: {responsesError}
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs sm:text-sm bg-slate-100 text-slate-600 px-3 py-1.5 rounded-full font-medium">
-            Total: <strong className="text-slate-900">{filteredData.length}</strong> forms
-          </span>
-          <button
-            onClick={openAddModal}
-            className="inline-flex items-center gap-2 bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-sky-700 transition shadow-xs"
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[950px] border-collapse text-left text-sm">
+            <thead className="bg-slate-50 text-xs text-slate-600">
+              <tr>
+                <th className="px-5 py-3 font-medium sm:px-6">Applicant</th>
+                <th className="px-5 py-3 font-medium sm:px-6">Email</th>
+                <th className="px-5 py-3 font-medium sm:px-6">WhatsApp</th>
+                <th className="px-5 py-3 font-medium sm:px-6">Jalur Beasiswa</th>
+                <th className="px-5 py-3 font-medium sm:px-6">Tanggal Daftar</th>
+                <th className="px-5 py-3 font-medium sm:px-6">Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {applicants.map((applicant) => (
+                <tr
+                  key={applicant.id}
+                  className="border-t border-slate-100 transition hover:bg-slate-50/60"
+                >
+                  <td className="px-5 py-4 sm:px-6">
+                    <p className="font-medium text-slate-900">{applicant.name}</p>
+                  </td>
+                  <td className="px-5 py-4 text-slate-600 sm:px-6">
+                    {applicant.email}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-4 text-slate-600 sm:px-6">
+                    {applicant.whatsapp}
+                  </td>
+                  <td className="px-5 py-4 text-slate-600 sm:px-6">
+                    {applicant.program}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-4 text-slate-600 sm:px-6">
+                    {formatSubmittedAt(applicant.submittedAt)}
+                  </td>
+                  <td className="px-5 py-4 sm:px-6">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedApplicant(applicant)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
+                    >
+                      <Eye size={14} />
+                      Lihat Form
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {responsesLoading && applicants.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">
+                    Memuat respons Google Forms...
+                  </td>
+                </tr>
+              )}
+              {!responsesLoading && applicants.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-500">
+                    {responsesError
+                      ? "Data belum dapat ditampilkan sampai koneksi Google Forms berhasil."
+                      : "Belum ada respons pada Google Form ini."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {selectedApplicant && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/40 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedApplicant(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="applicant-details-title"
+            className="max-h-[85vh] w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-xl"
           >
-            <Plus size={16} />
-            <span>Tambah Form</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Card */}
-      <div className="bg-white rounded-2xl shadow-xs border border-slate-200/70 p-4 sm:p-6 text-slate-900">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="w-full sm:max-w-xs">
-            <SearchBar
-              value={search}
-              onChange={setSearch}
-              placeholder="Search form name, category..."
-            />
-          </div>
-          <button
-            onClick={fetchData}
-            disabled={isLoading}
-            className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-200 transition disabled:opacity-50"
-          >
-            <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
-            {isLoading ? "Loading..." : "Refresh"}
-          </button>
-        </div>
-
-        {isLoading && data.length === 0 ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="inline-block w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : (
-          <ResponsiveTable<GformItem>
-            columns={[
-              { header: "No", render: (_, i) => (currentPage - 1) * itemsPerPage + i + 1 },
-              { header: "Batch", accessor: "batch" },
-              {
-                header: "Name",
-                accessor: "name",
-                isPrimary: true,
-                cellClassName: "font-semibold text-slate-900",
-              },
-              { header: "Type", accessor: "type" },
-              { header: "Category", accessor: "category" },
-              {
-                header: "Date",
-                render: (item) =>
-                  item.date ? new Date(item.date).toLocaleDateString("id-ID") : "-",
-              },
-              {
-                header: "URL",
-                render: (item) =>
-                  item.url ? (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sky-600 hover:underline text-xs font-medium"
-                    >
-                      Open Form <ExternalLink size={12} />
-                    </a>
-                  ) : (
-                    "-"
-                  ),
-              },
-              {
-                header: "Actions",
-                render: (item) => (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleSend(item)}
-                      disabled={sendingId === item.id}
-                      title="Send / Copy Form Link"
-                      className="p-1.5 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100 transition disabled:opacity-50"
-                    >
-                      <Send size={14} />
-                    </button>
-                    <button
-                      onClick={() => openEditModal(item)}
-                      title="Edit Form"
-                      className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition"
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item)}
-                      title="Hapus Form"
-                      className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ),
-              },
-            ]}
-            data={paginatedData}
-            keyAccessor={(item) => item.id}
-            showTopBorder={false}
-            emptyState={
-              search ? <EmptyState type="search" /> : <EmptyState title="No Google Forms found" />
-            }
-          />
-        )}
-
-        {totalPages > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredData.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-            onItemsPerPageChange={(v) => {
-              setItemsPerPage(v);
-              setCurrentPage(1);
-            }}
-          />
-        )}
-      </div>
-
-      {/* Modal Add / Edit */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-900">
-                {editingItem ? "Edit Google Form" : "Tambah Google Form Baru"}
-              </h3>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+              <div>
+                <h2 id="applicant-details-title" className="text-lg font-semibold text-slate-950">
+                  Jawaban Formulir Applicant
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">{selectedApplicant.name}</p>
+              </div>
               <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                type="button"
+                onClick={() => setSelectedApplicant(null)}
+                aria-label="Tutup detail applicant"
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
               >
                 <X size={18} />
               </button>
             </div>
-
-            <form onSubmit={handleSave} className="p-6 space-y-4 text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Batch</label>
-                  <input
-                    type="number"
-                    min={1}
-                    required
-                    value={formState.batch}
-                    onChange={(e) => setFormState({ ...formState, batch: Number(e.target.value) })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Tanggal</label>
-                  <input
-                    type="date"
-                    required
-                    value={formState.date}
-                    onChange={(e) => setFormState({ ...formState, date: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  />
-                </div>
+            <div className="max-h-[calc(85vh-76px)] overflow-y-auto px-5 py-4">
+              <div className="mb-4 grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
+                <p><span className="font-medium text-slate-700">Email:</span> {selectedApplicant.email || "-"}</p>
+                <p><span className="font-medium text-slate-700">WhatsApp:</span> {selectedApplicant.whatsapp || "-"}</p>
+                <p><span className="font-medium text-slate-700">Jalur:</span> {selectedApplicant.program || "-"}</p>
+                <p><span className="font-medium text-slate-700">Dikirim:</span> {formatSubmittedAt(selectedApplicant.submittedAt)}</p>
               </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">Nama Form</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Form Pendaftaran Batch 5"
-                  value={formState.name}
-                  onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                />
+              <div className="space-y-3">
+                {selectedApplicant.answers.map((answer, index) => (
+                  <div key={`${selectedApplicant.id}-${index}`} className="rounded-lg border border-slate-200 p-3">
+                    <p className="text-xs font-medium text-slate-500">{answer.question}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-900">
+                      {answer.value || "-"}
+                    </p>
+                  </div>
+                ))}
+                {selectedApplicant.answers.length === 0 && (
+                  <p className="py-6 text-center text-sm text-slate-500">
+                    Tidak ada detail jawaban pada respons ini.
+                  </p>
+                )}
               </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">URL Google Form</label>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://docs.google.com/forms/..."
-                  value={formState.url}
-                  onChange={(e) => setFormState({ ...formState, url: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Type</label>
-                  <input
-                    type="text"
-                    required
-                    value={formState.type}
-                    onChange={(e) => setFormState({ ...formState, type: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Category</label>
-                  <input
-                    type="text"
-                    required
-                    value={formState.category}
-                    onChange={(e) => setFormState({ ...formState, category: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
+              {selectedApplicant.formUrl && (
+                <a
+                  href={selectedApplicant.formUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-sky-800 hover:text-sky-900"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : editingItem ? "Simpan Perubahan" : "Tambah"}
-                </button>
-              </div>
-            </form>
-          </div>
+                  <ExternalLink size={15} />
+                  Buka Google Form
+                </a>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-lg"
+        >
+          {notice}
         </div>
       )}
     </div>

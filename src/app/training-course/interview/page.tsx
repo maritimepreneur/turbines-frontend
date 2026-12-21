@@ -1,471 +1,489 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import axiosInstance from "@/lib/axios";
-import { SearchBar } from "@/components/table/SearchBar";
-import { Pagination } from "@/components/table/Pagination";
-import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { EmptyState } from "@/components/table/EmptyState";
-import { Plus, Pencil, Trash2, Send, RefreshCw, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import { CalendarDays, ChevronDown, RefreshCw, Search, X } from "lucide-react";
+import {
+  getTrainingCourseApplicants,
+  updateTrainingCourseApplicantStatus,
+  type ApplicantPipelineStatus,
+  type FormDataApplicant,
+} from "@/services/trainingCourseApplicantService";
+import { getTrainingBatches, type TrainingBatch } from "@/services/trainingBatchService";
+import ApplicantCvPreview from "@/components/training-course/ApplicantCvPreview";
 
-interface InterviewCandidate {
+type ScreeningStatus = "Needs Review" | "Shortlisted" | "Waitlisted";
+
+type Applicant = {
   id: number;
-  batch_number: number;
-  nama_lengkap: string;
-  nomor_whatsapp: string;
-  pendaftaran: string;
-  instansi_pendidikan_akhir: string;
-  interview_datetime: string | null;
-  is_email_sent: boolean | null;
-  selection_status: string | null;
-  status: string;
+  batch: number;
+  name: string;
+  institution: string;
+  major: string;
+  scholarship: string;
+  status: ScreeningStatus;
+  email: string;
+  phone: string;
+  program: string;
+  profile: FormDataApplicant;
+};
+
+const statusTabs = ["All", "Needs Review", "Shortlisted", "Waitlisted"] as const;
+
+function mapProgram(value: string) {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.includes("foundation") && normalized.includes("spec")) {
+    return "Foundation & Spec";
+  }
+  if (normalized.includes("foundation")) return "Foundation";
+  if (normalized.includes("specialization")) return "Specialization";
+  if (normalized.includes("executive")) return "Executive";
+  return value || "Other";
 }
 
-const extractList = (d: any): any[] => {
-  if (Array.isArray(d)) return d;
-  if (Array.isArray(d?.data)) return d.data;
-  if (Array.isArray(d?.data?.list)) return d.data.list;
-  return [];
-};
+function mapApplicant(record: FormDataApplicant): Applicant | null {
+  const normalized = record.status.trim().toLowerCase();
+  let status: ScreeningStatus;
 
-const initialInterviewState = {
-  batch_number: 1,
-  nama_lengkap: "",
-  nomor_whatsapp: "",
-  pendaftaran: "Foundation",
-  instansi_pendidikan_akhir: "",
-  interview_datetime: "",
-  selection_status: "Eligible",
-  status: "Scheduled",
-};
+  if (normalized === "invited") status = "Waitlisted";
+  else if (normalized === "scheduled") status = "Shortlisted";
+  else if (normalized === "needs review") status = "Needs Review";
+  else return null;
+
+  return {
+    id: record.id,
+    batch: record.batch_number,
+    name: record.nama_lengkap,
+    institution: record.instansi_pendidikan_akhir || "-",
+    major: record.prodi || "-",
+    scholarship: record.pendaftaran,
+    status,
+    email: record.email_aktif ?? "",
+    phone: record.nomor_whatsapp,
+    program: mapProgram(record.pendaftaran),
+    profile: record,
+  };
+}
+
+function statusStyle(status: ScreeningStatus) {
+  switch (status) {
+    case "Shortlisted":
+      return "bg-emerald-100 text-emerald-800";
+    case "Needs Review":
+      return "bg-sky-100 text-sky-800";
+    case "Waitlisted":
+      return "bg-amber-100 text-amber-800";
+  }
+}
+
+function nextAction(status: ScreeningStatus): {
+  label: string;
+  nextStatus: ApplicantPipelineStatus;
+} {
+  if (status === "Waitlisted") return { label: "Shortlisted", nextStatus: "Scheduled" };
+  if (status === "Shortlisted") return { label: "Needs Review", nextStatus: "Needs Review" };
+  return { label: "Done", nextStatus: "Done" };
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
 
 export default function InterviewPage() {
-  const [data, setData] = useState<InterviewCandidate[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [applicants, setApplicants] = useState<Applicant[]>([]);
+  const [batches, setBatches] = useState<TrainingBatch[]>([]);
+  const [activeBatch, setActiveBatch] = useState<number | "All Batches">("All Batches");
+  const [isBatchMenuOpen, setIsBatchMenuOpen] = useState(false);
+  const [activeStatus, setActiveStatus] = useState<(typeof statusTabs)[number]>("All");
+  const [selectedScholarship, setSelectedScholarship] = useState("All Scholarships");
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [updatingApplicantId, setUpdatingApplicantId] = useState<number | null>(null);
+  const [applicantsError, setApplicantsError] = useState("");
+  const [batchError, setBatchError] = useState("");
+  const [actionError, setActionError] = useState("");
 
-  // Modal & Action States
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<InterviewCandidate | null>(null);
-  const [formState, setFormState] = useState(initialInterviewState);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [sendingId, setSendingId] = useState<number | null>(null);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
-
-  const fetchData = useCallback(async () => {
+  const loadApplicants = useCallback(async () => {
     setIsLoading(true);
+    setApplicantsError("");
     try {
-      let res;
-      try {
-        res = await axiosInstance.get("/api/formdata/");
-      } catch {
-        res = await axiosInstance.post("/api/formdata/", { page_number: 1, page_size: 1000 });
-      }
-      setData(extractList(res.data));
-    } catch (err) {
-      console.error("Error fetching interview data:", err);
-      setData([]);
+      const records = await getTrainingCourseApplicants();
+      setApplicants(records.map(mapApplicant).filter((applicant): applicant is Applicant => applicant !== null));
+    } catch (error) {
+      console.error("Error loading interview applicants:", error);
+      setApplicantsError(getErrorMessage(error, "Gagal memuat data interview."));
     } finally {
       setIsLoading(false);
     }
   }, []);
 
+  const loadBatches = useCallback(async () => {
+    setBatchError("");
+    try {
+      const loaded = await getTrainingBatches();
+      setBatches(loaded);
+      setActiveBatch((current) => {
+        if (typeof current === "number" && loaded.some((batch) => batch.batch_number === current)) {
+          return current;
+        }
+        return loaded.find((batch) => batch.is_active)?.batch_number ?? "All Batches";
+      });
+    } catch (error) {
+      console.error("Error loading training batches:", error);
+      setBatchError(getErrorMessage(error, "Gagal memuat daftar batch."));
+    }
+  }, []);
+
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    void loadApplicants();
+    void loadBatches();
+  }, [loadApplicants, loadBatches]);
 
-  const filteredData = useMemo(() => {
-    let result = data.filter((item) => item.interview_datetime || item.selection_status === "Eligible");
+  const scholarshipOptions = useMemo(
+    () => ["All Scholarships", ...new Set(applicants.map((applicant) => applicant.scholarship))],
+    [applicants],
+  );
 
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(
-        (item) =>
-          item.nama_lengkap?.toLowerCase().includes(q) ||
-          item.instansi_pendidikan_akhir?.toLowerCase().includes(q) ||
-          item.pendaftaran?.toLowerCase().includes(q)
-      );
-    }
-
-    result.sort((a, b) =>
-      (a.nama_lengkap || "").trim().localeCompare((b.nama_lengkap || "").trim(), undefined, {
-        sensitivity: "base",
-        numeric: true,
-      })
-    );
-
-    return result;
-  }, [data, search]);
-
-  const paginatedData = useMemo(() => {
-    if (itemsPerPage >= 99999) return filteredData;
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredData.slice(start, start + itemsPerPage);
-  }, [filteredData, currentPage, itemsPerPage]);
-
-  const totalPages =
-    filteredData.length === 0
-      ? 0
-      : Math.max(1, Math.ceil(filteredData.length / (itemsPerPage >= 99999 ? filteredData.length : itemsPerPage)));
-
-  const openAddModal = () => {
-    setEditingItem(null);
-    setFormState(initialInterviewState);
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = (item: InterviewCandidate) => {
-    setEditingItem(item);
-    setFormState({
-      batch_number: item.batch_number || 1,
-      nama_lengkap: item.nama_lengkap || "",
-      nomor_whatsapp: item.nomor_whatsapp || "",
-      pendaftaran: item.pendaftaran || "Foundation",
-      instansi_pendidikan_akhir: item.instansi_pendidikan_akhir || "",
-      interview_datetime: item.interview_datetime ? item.interview_datetime.slice(0, 16) : "",
-      selection_status: item.selection_status || "Eligible",
-      status: item.status || "Scheduled",
+  const filteredApplicants = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return applicants.filter((applicant) => {
+      const matchesBatch =
+        activeBatch === "All Batches" || applicant.batch === activeBatch;
+      const matchesStatus = activeStatus === "All" || applicant.status === activeStatus;
+      const matchesScholarship =
+        selectedScholarship === "All Scholarships" ||
+        applicant.scholarship === selectedScholarship;
+      const matchesSearch =
+        !query ||
+        applicant.name.toLowerCase().includes(query) ||
+        applicant.institution.toLowerCase().includes(query) ||
+        applicant.major.toLowerCase().includes(query) ||
+        applicant.phone.toLowerCase().includes(query);
+      return matchesBatch && matchesStatus && matchesScholarship && matchesSearch;
     });
-    setIsModalOpen(true);
-  };
+  }, [activeBatch, activeStatus, applicants, selectedScholarship, search]);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  const updateStatus = async (applicant: Applicant) => {
+    const action = nextAction(applicant.status);
+    setUpdatingApplicantId(applicant.id);
+    setActionError("");
     try {
-      const payload = {
-        ...formState,
-        batch_number: Number(formState.batch_number),
-        interview_datetime: formState.interview_datetime || null,
-      };
-      if (editingItem) {
-        await axiosInstance.put(`/api/formdata/${editingItem.id}/`, payload);
-        setData((prev) =>
-          prev.map((d) => (d.id === editingItem.id ? { ...d, ...payload } : d))
-        );
+      await updateTrainingCourseApplicantStatus(applicant.id, action.nextStatus);
+      if (action.nextStatus === "Done") {
+        setApplicants((current) => current.filter((item) => item.id !== applicant.id));
       } else {
-        const res = await axiosInstance.post("/api/formdata/create/", payload).catch(() =>
-          axiosInstance.post("/api/formdata/", payload)
+        const updatedStatus =
+          action.nextStatus === "Scheduled" ? "Shortlisted" : "Needs Review";
+        setApplicants((current) =>
+          current.map((item) =>
+            item.id === applicant.id ? { ...item, status: updatedStatus } : item,
+          ),
         );
-        const created = res?.data?.data || {
-          ...payload,
-          id: Date.now(),
-          is_email_sent: false,
-        };
-        setData((prev) => [created, ...prev]);
       }
-      setIsModalOpen(false);
-    } catch (err) {
-      console.error("Error saving interview:", err);
-      alert("Gagal menyimpan jadwal interview.");
+    } catch (error) {
+      console.error("Error updating interview status:", error);
+      setActionError(getErrorMessage(error, "Gagal menyimpan perubahan status."));
     } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleDelete = async (item: InterviewCandidate) => {
-    if (!confirm(`Hapus jadwal interview "${item.nama_lengkap}"?`)) return;
-    try {
-      await axiosInstance.delete(`/api/formdata/${item.id}/`);
-      setData((prev) => prev.filter((d) => d.id !== item.id));
-    } catch (err) {
-      console.error("Error deleting interview:", err);
-      alert("Gagal menghapus jadwal interview.");
-    }
-  };
-
-  const handleSend = async (item: InterviewCandidate) => {
-    setSendingId(item.id);
-    try {
-      await axiosInstance
-        .post(`/api/formdata/${item.id}/send-email/`)
-        .catch(() => axiosInstance.patch(`/api/formdata/${item.id}/`, { is_email_sent: true }));
-
-      setData((prev) =>
-        prev.map((d) => (d.id === item.id ? { ...d, is_email_sent: true } : d))
-      );
-      alert(`Undangan interview berhasil dikirim ke ${item.nama_lengkap}!`);
-    } catch (err) {
-      console.error("Error sending interview invite:", err);
-      alert("Gagal mengirim undangan interview.");
-    } finally {
-      setSendingId(null);
+      setUpdatingApplicantId(null);
     }
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-full">
-      {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="min-h-screen bg-[#f5f8fe] text-slate-900">
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Training Course / <span className="text-slate-600 font-medium">Interview</span>
+          <p className="text-sm text-slate-500">
+            Training Course / <span className="font-medium text-slate-700">Interview Screening</span>
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold mt-1 text-slate-900">
-            Interview Schedule
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+            Scholarship Interview Screening
           </h1>
         </div>
-
-        <div className="flex items-center gap-3">
-          <span className="text-xs sm:text-sm bg-slate-100 text-slate-600 px-3 py-1.5 rounded-full font-medium">
-            Total: <strong className="text-slate-900">{filteredData.length}</strong> candidates
-          </span>
-          <button
-            onClick={openAddModal}
-            className="inline-flex items-center gap-2 bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-sky-700 transition shadow-xs"
-          >
-            <Plus size={16} />
-            <span>Tambah Jadwal</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Card */}
-      <div className="bg-white rounded-2xl shadow-xs border border-slate-200/70 p-4 sm:p-6 text-slate-900">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="w-full sm:max-w-xs">
-            <SearchBar
-              value={search}
-              onChange={setSearch}
-              placeholder="Search candidate, instansi..."
-            />
-          </div>
-          <button
-            onClick={fetchData}
-            disabled={isLoading}
-            className="inline-flex items-center justify-center gap-2 bg-slate-100 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-slate-200 transition disabled:opacity-50"
-          >
-            <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
-            {isLoading ? "Loading..." : "Refresh"}
-          </button>
-        </div>
-
-        {isLoading && data.length === 0 ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="inline-block w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : (
-          <ResponsiveTable<InterviewCandidate>
-            columns={[
-              { header: "No", render: (_, i) => (currentPage - 1) * itemsPerPage + i + 1 },
-              { header: "Batch", accessor: "batch_number" },
-              {
-                header: "Nama Lengkap",
-                accessor: "nama_lengkap",
-                isPrimary: true,
-                cellClassName: "font-semibold text-slate-900",
-              },
-              { header: "WhatsApp", accessor: "nomor_whatsapp" },
-              { header: "Program", accessor: "pendaftaran" },
-              {
-                header: "Interview Date",
-                render: (item) =>
-                  item.interview_datetime
-                    ? new Date(item.interview_datetime).toLocaleString("id-ID", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "-",
-              },
-              {
-                header: "Email Sent",
-                render: (item) => (
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      item.is_email_sent
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {item.is_email_sent ? "Sent" : "Pending"}
-                  </span>
-                ),
-              },
-              { header: "Status", accessor: "status" },
-              {
-                header: "Actions",
-                render: (item) => (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleSend(item)}
-                      disabled={sendingId === item.id}
-                      title="Send Interview Invitation"
-                      className="p-1.5 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100 transition disabled:opacity-50"
-                    >
-                      <Send size={14} />
-                    </button>
-                    <button
-                      onClick={() => openEditModal(item)}
-                      title="Edit Schedule"
-                      className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition"
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item)}
-                      title="Hapus Kandidat"
-                      className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ),
-              },
-            ]}
-            data={paginatedData}
-            keyAccessor={(item) => item.id}
-            showTopBorder={false}
-            emptyState={
-              search ? (
-                <EmptyState type="search" />
-              ) : (
-                <EmptyState title="No interview schedules found" />
-              )
-            }
-          />
-        )}
-
-        {totalPages > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredData.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-            onItemsPerPageChange={(v) => {
-              setItemsPerPage(v);
-              setCurrentPage(1);
-            }}
-          />
-        )}
-      </div>
-
-      {/* Modal Add / Edit */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <h3 className="text-lg font-bold text-slate-900">
-                {editingItem ? "Edit Jadwal Interview" : "Tambah Jadwal Interview"}
-              </h3>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsBatchMenuOpen((open) => !open)}
+              aria-expanded={isBatchMenuOpen}
+              aria-haspopup="listbox"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              {activeBatch === "All Batches" ? "All Batches" : `Batch ${activeBatch}`}
+              <ChevronDown size={16} className={isBatchMenuOpen ? "rotate-180 transition" : "transition"} />
+            </button>
+            {isBatchMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="Pilih batch interview"
+                className="absolute right-0 top-full z-30 mt-2 max-h-64 w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
               >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSave} className="p-6 space-y-4 text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Batch</label>
-                  <input
-                    type="number"
-                    min={1}
-                    required
-                    value={formState.batch_number}
-                    onChange={(e) =>
-                      setFormState({ ...formState, batch_number: Number(e.target.value) })
-                    }
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Program</label>
-                  <select
-                    value={formState.pendaftaran}
-                    onChange={(e) => setFormState({ ...formState, pendaftaran: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  >
-                    <option value="Foundation">Foundation</option>
-                    <option value="Specialization">Specialization</option>
-                    <option value="Foundation and Specialization">
-                      Foundation and Specialization
-                    </option>
-                    <option value="Executive">Executive</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">Nama Kandidat</label>
-                <input
-                  type="text"
-                  required
-                  value={formState.nama_lengkap}
-                  onChange={(e) => setFormState({ ...formState, nama_lengkap: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">WhatsApp</label>
-                  <input
-                    type="text"
-                    required
-                    value={formState.nomor_whatsapp}
-                    onChange={(e) => setFormState({ ...formState, nomor_whatsapp: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-slate-700 mb-1">Status</label>
-                  <select
-                    value={formState.status}
-                    onChange={(e) => setFormState({ ...formState, status: e.target.value })}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                  >
-                    <option value="Scheduled">Scheduled</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Rescheduled">Rescheduled</option>
-                    <option value="Cancelled">Cancelled</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 mb-1">
-                  Tanggal &amp; Jam Interview
-                </label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={formState.interview_datetime}
-                  onChange={(e) =>
-                    setFormState({ ...formState, interview_datetime: e.target.value })
-                  }
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50"
+                  role="option"
+                  aria-selected={activeBatch === "All Batches"}
+                  onClick={() => {
+                    setActiveBatch("All Batches");
+                    setIsBatchMenuOpen(false);
+                  }}
+                  className={`w-full rounded-lg px-3 py-2 text-left text-sm ${
+                    activeBatch === "All Batches"
+                      ? "bg-sky-50 font-semibold text-sky-800"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`}
                 >
-                  Batal
+                  All Batches
                 </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:opacity-50"
-                >
-                  {isSubmitting ? "Menyimpan..." : editingItem ? "Simpan Perubahan" : "Tambah"}
-                </button>
+                {batches.map((batch) => (
+                  <button
+                    key={batch.id}
+                    type="button"
+                    role="option"
+                    aria-selected={activeBatch === batch.batch_number}
+                    onClick={() => {
+                      setActiveBatch(batch.batch_number);
+                      setIsBatchMenuOpen(false);
+                    }}
+                    className={`w-full rounded-lg px-3 py-2 text-left text-sm ${
+                      activeBatch === batch.batch_number
+                        ? "bg-sky-50 font-semibold text-sky-800"
+                        : "text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    Batch {batch.batch_number}{batch.is_active ? " · Active" : ""}
+                  </button>
+                ))}
               </div>
-            </form>
+            )}
           </div>
+        </div>
+      </header>
+
+      {(batchError || applicantsError || actionError) && (
+        <div className="mb-4 space-y-2">
+          {[batchError, applicantsError, actionError].filter(Boolean).map((error) => (
+            <p key={error} role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              {error}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 lg:flex-row lg:items-center lg:justify-between sm:px-6">
+          <div className="flex gap-1 overflow-x-auto">
+            {statusTabs.map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setActiveStatus(status)}
+                className={`shrink-0 rounded-lg px-3 py-2 text-sm transition ${
+                  activeStatus === status
+                    ? "bg-sky-100 font-medium text-sky-800"
+                    : "text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              value={selectedScholarship}
+              onChange={(event) => setSelectedScholarship(event.target.value)}
+              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-sky-400"
+              aria-label="Filter by scholarship"
+            >
+              {scholarshipOptions.map((scholarship) => (
+                <option key={scholarship} value={scholarship}>
+                  {scholarship}
+                </option>
+              ))}
+            </select>
+            <label className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400 focus-within:border-sky-400 sm:w-64">
+              <Search size={16} />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search applicant..."
+                className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
+                aria-label="Search applicants"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void loadApplicants()}
+              disabled={isLoading}
+              aria-label="Refresh interview applicants"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[800px] border-collapse text-left text-sm">
+            <thead className="bg-slate-50 text-xs text-slate-600">
+              <tr>
+                <th className="px-5 py-3.5 font-medium sm:px-6">Applicant</th>
+                <th className="px-5 py-3.5 font-medium sm:px-6">Scholarship</th>
+                <th className="px-5 py-3.5 font-medium sm:px-6">Status</th>
+                <th className="px-5 py-3.5 text-right font-medium sm:px-6">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredApplicants.map((applicant) => {
+                const action = nextAction(applicant.status);
+                return (
+                  <tr
+                    key={applicant.id}
+                    className="border-t border-slate-100 transition hover:bg-slate-50/70"
+                  >
+                    <td className="px-5 py-4 sm:px-6">
+                      <p className="font-medium text-slate-900">{applicant.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {applicant.program} · {applicant.institution} — {applicant.major} · Batch {applicant.batch}
+                      </p>
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-4 text-slate-600 sm:px-6">
+                      {applicant.scholarship}
+                    </td>
+                    <td className="px-5 py-4 sm:px-6">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyle(applicant.status)}`}>
+                        {applicant.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 text-right sm:px-6">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedApplicant(applicant)}
+                          className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800"
+                        >
+                          Lihat Data Diri
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void updateStatus(applicant)}
+                          disabled={updatingApplicantId === applicant.id}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-sky-100 px-3 py-1.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-200 disabled:cursor-wait disabled:opacity-60"
+                        >
+                          {applicant.status === "Waitlisted" ? <CalendarDays size={13} /> : null}
+                          {updatingApplicantId === applicant.id ? "Menyimpan..." : action.label}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {isLoading && filteredApplicants.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-6 py-16 text-center text-slate-500">
+                    Memuat data interview...
+                  </td>
+                </tr>
+              )}
+              {!isLoading && filteredApplicants.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-6 py-16 text-center text-slate-500">
+                    {applicantsError
+                      ? "Data interview belum dapat dimuat."
+                      : "Tidak ada applicant yang cocok dengan filter."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <footer className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500 sm:px-6">
+          Menampilkan {filteredApplicants.length} applicant
+        </footer>
+      </section>
+
+      {selectedApplicant && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSelectedApplicant(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="applicant-detail-title"
+            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
+              <div>
+                <p className="text-xs font-medium text-sky-700">Applicant Profile</p>
+                <h2 id="applicant-detail-title" className="mt-1 text-xl font-semibold text-slate-950">
+                  {selectedApplicant.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedApplicant(null)}
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
+                aria-label="Tutup detail applicant"
+              >
+                <X size={20} />
+              </button>
+            </header>
+            <dl className="grid grid-cols-1 gap-4 overflow-y-auto px-6 py-5 text-sm sm:grid-cols-2">
+              {[
+                ["Batch", `Batch ${selectedApplicant.batch}`],
+                ["Program Beasiswa", selectedApplicant.profile.pendaftaran],
+                ["Timestamp", selectedApplicant.profile.timestamp],
+                ["Nama Lengkap", selectedApplicant.profile.nama_lengkap],
+                ["Email Address", selectedApplicant.profile.email_aktif],
+                ["Nomor WhatsApp", selectedApplicant.profile.nomor_whatsapp],
+                ["Tempat Lahir", selectedApplicant.profile.tempat_lahir],
+                ["Tanggal Lahir", selectedApplicant.profile.tanggal_lahir],
+                ["Jenis Kelamin", selectedApplicant.profile.jenis_kelamin],
+                ["Alamat Sesuai KTP", selectedApplicant.profile.alamat_ktp],
+                ["Alamat Domisili", selectedApplicant.profile.domisili],
+                ["Pendidikan Terakhir", selectedApplicant.profile.jenjang_pendidikan],
+                ["Jurusan/Program Studi Pendidikan Terakhir", selectedApplicant.profile.prodi],
+                ["Status Pendidikan Terakhir", selectedApplicant.profile.status_pendidikan],
+                ["Institusi Pendidikan Terakhir", selectedApplicant.profile.instansi_pendidikan_akhir],
+                ["Asal Instansi", selectedApplicant.profile.asal_instansi],
+                ["Esai Motivasi", selectedApplicant.profile.esai_motivasi],
+                ["Status Screening", selectedApplicant.status],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-slate-500">{label}</dt>
+                  <dd className="mt-1 break-words font-medium text-slate-800">
+                    {value || "Belum diisi"}
+                  </dd>
+                </div>
+              ))}
+              <div>
+                <dt className="text-xs text-slate-500">Curriculum Vitae (CV)</dt>
+                <dd className="mt-1 break-words font-medium text-slate-800">
+                  <ApplicantCvPreview
+                    applicantId={selectedApplicant.profile.id}
+                    cvFilename={selectedApplicant.profile.cv_filename}
+                    legacyLink={selectedApplicant.profile.link_cv}
+                  />
+                </dd>
+              </div>
+            </dl>
+            <footer className="flex justify-end border-t border-slate-100 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setSelectedApplicant(null)}
+                className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200"
+              >
+                Tutup
+              </button>
+            </footer>
+          </section>
         </div>
       )}
     </div>
