@@ -43,26 +43,25 @@ export default function Sidebar() {
   const searchParams = useSearchParams();
   const moduleFromQuery = searchParams.get("module");
 
-  // Close sidebar on route change (mobile)
-  useEffect(() => {
-    setIsMobileOpen(false);
-  }, [pathname]);
-
   // Prevent body scroll when mobile sidebar is open
   useEffect(() => {
-    if (isMobileOpen) {
-      const scrollY = window.scrollY;
-      document.body.classList.add("body-no-scroll");
-      document.body.style.top = `-${scrollY}px`;
-    } else {
-      const scrollY = document.body.style.top;
-      document.body.classList.remove("body-no-scroll");
-      document.body.style.top = "";
-      window.scrollTo(0, parseInt(scrollY || "0") * -1);
-    }
+    if (!isMobileOpen) return;
+
+    const scrollY = window.scrollY;
+    const previousPosition = document.body.style.position;
+    const previousTop = document.body.style.top;
+    const previousWidth = document.body.style.width;
+    document.body.classList.add("body-no-scroll");
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = "100%";
+
     return () => {
       document.body.classList.remove("body-no-scroll");
-      document.body.style.top = "";
+      document.body.style.position = previousPosition;
+      document.body.style.top = previousTop;
+      document.body.style.width = previousWidth;
+      window.scrollTo(0, scrollY);
     };
   }, [isMobileOpen]);
 
@@ -142,7 +141,7 @@ export default function Sidebar() {
       {/* Sidebar */}
       <aside
         className={`
-          sidebar-fixed fixed left-0 top-0 h-screen z-50 w-64 bg-white border-r border-slate-200 px-6 py-5 flex flex-col overflow-hidden
+          sidebar-fixed fixed left-0 top-0 z-50 flex h-dvh w-64 flex-col overflow-hidden border-r border-slate-200 bg-white px-6 py-5
           transition-transform duration-300 ease-in-out
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
           lg:translate-x-0
@@ -170,7 +169,7 @@ export default function Sidebar() {
         </div>
 
         {/* Menu */}
-        <nav className="space-y-1 text-sm text-slate-600 flex-1 overflow-y-auto min-h-0">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm text-slate-600">
           {visibleMenuItems.map((item) => (
             <MenuLink
               key={item.href}
@@ -182,11 +181,12 @@ export default function Sidebar() {
               }
               subMenu={item.subMenu}
               pathname={pathname}
+              onNavigate={() => setIsMobileOpen(false)}
             />
           ))}
         </nav>
 
-        <UserSection />
+        <UserSection onNavigate={() => setIsMobileOpen(false)} />
       </aside>
     </>
   );
@@ -199,6 +199,7 @@ function MenuLink({
   active,
   subMenu,
   pathname,
+  onNavigate,
 }: {
   href: string;
   label: string;
@@ -206,8 +207,9 @@ function MenuLink({
   active: boolean;
   subMenu?: { label: string; href: string }[];
   pathname: string;
+  onNavigate: () => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
 
   // Check if any submenu item is active
   const hasActiveSubMenu = subMenu
@@ -223,19 +225,14 @@ function MenuLink({
 
   const isParentActive = active || hasActiveSubMenu || isInvoicePage;
 
-  // Auto-open submenu if any submenu item is active
-  useEffect(() => {
-    if (hasActiveSubMenu) {
-      setIsOpen(true);
-    }
-  }, [hasActiveSubMenu]);
+  const isOpen = manualOpen ?? hasActiveSubMenu;
 
   // If has submenu, render as expandable
   if (subMenu && subMenu.length > 0) {
     return (
       <div>
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => setManualOpen(!isOpen)}
           className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition
             ${isParentActive ? "bg-sky-100 text-sky-600 font-semibold" : "hover:bg-slate-100"}
           `}
@@ -254,6 +251,7 @@ function MenuLink({
               <Link
                 key={sub.href}
                 href={sub.href}
+                onClick={onNavigate}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg transition text-sm
                   ${
                     pathname === sub.href
@@ -275,6 +273,7 @@ function MenuLink({
   return (
     <Link
       href={href}
+      onClick={onNavigate}
       className={`flex items-center gap-3 px-3 py-2 rounded-lg transition
         ${isParentActive ? "bg-sky-100 text-sky-600 font-semibold" : "hover:bg-slate-100"}
       `}
@@ -472,7 +471,7 @@ const MENU_ITEMS = [
   },
 ];
 
-function UserSection() {
+function UserSection({ onNavigate }: { onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
   const pathname = usePathname();
@@ -539,7 +538,10 @@ function UserSection() {
             {user?.role !== "SCHOLARSHIP_APPLICANT" && (
               <Link
                 href={profileHref}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  setOpen(false);
+                  onNavigate();
+                }}
                 className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-100 transition"
               >
                 <UserCircle size={16} className="text-black" />
@@ -547,7 +549,11 @@ function UserSection() {
               </Link>
             )}
             <button
-              onClick={logout}
+              onClick={() => {
+                setOpen(false);
+                onNavigate();
+                void logout();
+              }}
               className="w-full flex items-center gap-2 px-2 py-2 rounded-lg text-red-600 hover:bg-red-50 transition"
             >
               <LogOut size={16} />

@@ -67,7 +67,7 @@ export function ConfirmationModal({
     const colors = getColors();
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
             {/* Backdrop with blur effect only, no dark overlay */}
             <div
                 className="absolute inset-0 backdrop-blur-sm transition-all"
@@ -75,9 +75,9 @@ export function ConfirmationModal({
             />
 
             {/* Modal */}
-            <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 animate-fadeIn">
+            <div className="relative w-full max-w-md animate-fadeIn rounded-2xl bg-white shadow-2xl">
                 {/* Header */}
-                <div className="p-6 pb-4">
+                <div className="p-4 pb-3 sm:p-6 sm:pb-4">
                     <div className="flex items-start gap-4">
                         <div className={`${colors.bg} rounded-full p-3 flex-shrink-0`}>
                             {type === "approve" ? (
@@ -132,10 +132,10 @@ export function ConfirmationModal({
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 pb-6 flex gap-3 justify-end">
+                <div className="flex justify-end gap-2 px-4 pb-4 sm:gap-3 sm:px-6 sm:pb-6">
                     <button
                         onClick={onClose}
-                        className="px-5 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                        className="rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 sm:px-5"
                     >
                         {cancelText}
                     </button>
@@ -144,7 +144,7 @@ export function ConfirmationModal({
                             onConfirm();
                             onClose();
                         }}
-                        className={`px-5 py-2.5 text-sm font-medium text-white ${colors.button} rounded-lg transition`}
+                        className={`rounded-lg px-4 py-2.5 text-sm font-medium text-white transition sm:px-5 ${colors.button}`}
                     >
                         {confirmText}
                     </button>

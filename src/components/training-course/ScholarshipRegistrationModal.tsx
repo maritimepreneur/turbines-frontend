@@ -250,7 +250,7 @@ export default function ScholarshipRegistrationModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-[2px] sm:p-5"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-[2px] sm:p-5"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -259,9 +259,9 @@ export default function ScholarshipRegistrationModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="registration-modal-title"
-        className="flex h-[92vh] max-h-[950px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#f5f8fe] shadow-2xl"
+        className="flex h-[94dvh] max-h-[950px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#f5f8fe] shadow-2xl sm:h-[92vh]"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-7">
+        <header className="flex items-start justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 sm:gap-4 sm:px-7 sm:py-4">
           <div>
             <p className="text-xs font-medium text-sky-700">
               {batchNumber === null ? "Batch aktif tidak tersedia" : `Batch ${batchNumber} · Pendaftaran Dibuka`}
@@ -301,10 +301,10 @@ export default function ScholarshipRegistrationModal({
             </button>
           </div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-6">
             <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-              <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 xl:col-span-8">
-                <nav aria-label="Tahapan formulir" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 xl:col-span-8">
+                <nav aria-label="Tahapan formulir" className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-3">
                   {steps.map((step, index) => (
                     <button
                       key={step.title}
@@ -404,7 +404,7 @@ export default function ScholarshipRegistrationModal({
                       {message}
                     </p>
                   )}
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
                     {activeStep > 0 ? (
                       <button
                         type="button"
@@ -412,7 +412,7 @@ export default function ScholarshipRegistrationModal({
                           setActiveStep((current) => current - 1);
                           setMessage("");
                         }}
-                        className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:gap-2 sm:px-4"
                       >
                         <ArrowLeft size={16} />
                         Sebelumnya
@@ -423,7 +423,7 @@ export default function ScholarshipRegistrationModal({
                     <button
                       type="submit"
                       disabled={isSubmitting || batchNumber === null}
-                      className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-wait disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-wait disabled:opacity-60 sm:gap-2 sm:px-4"
                     >
                       {activeStep === steps.length - 1
                         ? isSubmitting

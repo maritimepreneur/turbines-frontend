@@ -104,15 +104,15 @@ export default function ApplicantCvPreview({
       </div>
 
       {previewUrl && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6">
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-2 sm:p-6">
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="cv-preview-title"
-            className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+            className="flex h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl sm:h-[92vh]"
           >
-            <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-              <h2 id="cv-preview-title" className="truncate text-sm font-semibold text-slate-900">
+            <header className="flex min-w-0 items-center justify-between gap-2 border-b px-3 py-3 sm:gap-3 sm:px-4">
+              <h2 id="cv-preview-title" className="min-w-0 truncate text-sm font-semibold text-slate-900">
                 {cvFilename || "Curriculum Vitae"}
               </h2>
               <div className="flex shrink-0 items-center gap-2">
@@ -120,10 +120,11 @@ export default function ApplicantCvPreview({
                   href={previewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Buka CV di tab baru"
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50"
                 >
                   <ExternalLink size={14} />
-                  Buka tab baru
+                    <span className="hidden sm:inline">Buka tab baru</span>
                 </a>
                 <button
                   type="button"
