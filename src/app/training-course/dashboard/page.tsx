@@ -566,53 +566,55 @@ export default function TrainingCourseDashboard() {
         </div>
 
         <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:self-center">
-          <div className="relative flex max-w-full items-center overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs shadow-sm sm:text-sm">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveBatch("All Batches");
-                setIsBatchMenuOpen(false);
-              }}
-              className={`shrink-0 rounded-md px-2 py-1.5 transition sm:px-2.5 ${
-                activeBatch === "All Batches"
-                  ? "bg-sky-100 font-semibold text-sky-800"
-                  : "text-slate-600 hover:bg-white"
-              }`}
-            >
-              All Batches
-            </button>
-            {batches.slice(-2).map((batch) => (
+          <div className="relative w-full sm:w-auto">
+            <div className="flex max-w-full items-center overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs shadow-sm sm:w-auto sm:text-sm">
               <button
-                key={batch.id}
                 type="button"
                 onClick={() => {
-                  setActiveBatch(batch.batch_number);
+                  setActiveBatch("All Batches");
                   setIsBatchMenuOpen(false);
                 }}
                 className={`shrink-0 rounded-md px-2 py-1.5 transition sm:px-2.5 ${
-                  activeBatch === batch.batch_number
+                  activeBatch === "All Batches"
                     ? "bg-sky-100 font-semibold text-sky-800"
                     : "text-slate-600 hover:bg-white"
                 }`}
               >
-                Batch {batch.batch_number}
+                All Batches
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setIsBatchMenuOpen((open) => !open)}
-              aria-label="Show all batches"
-              aria-expanded={isBatchMenuOpen}
-              className="shrink-0 rounded-md p-1.5 text-slate-500 transition hover:bg-white hover:text-slate-800"
-            >
-              <ChevronDown size={16} className={`transition-transform ${isBatchMenuOpen ? "rotate-180" : ""}`} />
-            </button>
+              {batches.slice(-2).map((batch) => (
+                <button
+                  key={batch.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveBatch(batch.batch_number);
+                    setIsBatchMenuOpen(false);
+                  }}
+                  className={`shrink-0 rounded-md px-2 py-1.5 transition sm:px-2.5 ${
+                    activeBatch === batch.batch_number
+                      ? "bg-sky-100 font-semibold text-sky-800"
+                      : "text-slate-600 hover:bg-white"
+                  }`}
+                >
+                  Batch {batch.batch_number}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setIsBatchMenuOpen((open) => !open)}
+                aria-label="Show all batches"
+                aria-expanded={isBatchMenuOpen}
+                className="shrink-0 rounded-md p-1.5 text-slate-500 transition hover:bg-white hover:text-slate-800"
+              >
+                <ChevronDown size={16} className={`transition-transform ${isBatchMenuOpen ? "rotate-180" : ""}`} />
+              </button>
+            </div>
 
             {isBatchMenuOpen && (
               <div
                 role="group"
                 aria-label="Manage training batches"
-                className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
+                className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
               >
                 <p className="px-2.5 pb-2 pt-1 text-xs font-medium text-slate-500">
                   Current &amp; past batches
