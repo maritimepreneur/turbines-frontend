@@ -110,10 +110,10 @@ export default function Sidebar() {
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-3">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-3">
         <button
           onClick={() => setIsMobileOpen(true)}
-          className="p-2 rounded-lg hover:bg-slate-100 transition text-slate-600"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
           aria-label="Open menu"
         >
           <Menu size={22} />
@@ -141,7 +141,7 @@ export default function Sidebar() {
       {/* Sidebar */}
       <aside
         className={`
-          sidebar-fixed fixed left-0 top-0 z-50 flex h-dvh w-64 flex-col overflow-hidden border-r border-slate-200 bg-white px-6 py-5
+          sidebar-fixed fixed left-0 top-0 z-50 flex h-dvh w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden border-r border-slate-200 bg-white px-6 py-5
           transition-transform duration-300 ease-in-out
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
           lg:translate-x-0
@@ -161,7 +161,7 @@ export default function Sidebar() {
           {/* Close button (mobile only) */}
           <button
             onClick={() => setIsMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 transition text-slate-500"
+            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
             aria-label="Close menu"
           >
             <X size={20} />
@@ -543,11 +543,11 @@ function UserSection({ onNavigate }: { onNavigate: () => void }) {
           )}
         </div>
 
-        <div className="text-left flex-1">
-          <p className="text-sm font-semibold text-gray-800">
+        <div className="min-w-0 flex-1 text-left">
+          <p className="truncate text-sm font-semibold text-gray-800">
             {user?.username}
           </p>
-          <p className="text-xs text-gray-500">{roleLabel}</p>
+          <p className="truncate text-sm text-gray-500">{roleLabel}</p>
         </div>
       </button>
 
@@ -556,10 +556,10 @@ function UserSection({ onNavigate }: { onNavigate: () => void }) {
         <div className="absolute bottom-14 left-0 w-full bg-white border rounded-xl shadow-lg p-3 text-sm z-50">
           {/* User Info */}
           <div className="pb-2 border-b">
-            <p className="text-sm font-semibold text-gray-800">
+            <p className="truncate text-sm font-semibold text-gray-800">
               {user?.username}
             </p>
-            <p className="text-xs text-gray-500">{roleLabel}</p>
+            <p className="truncate text-sm text-gray-500">{roleLabel}</p>
           </div>
 
           {/* Actions */}

@@ -483,7 +483,7 @@ export default function EmployeeListPage() {
                       <h2 className="truncate text-base font-semibold text-slate-900">
                         {employee.full_name}
                       </h2>
-                      <p className="break-all text-xs text-slate-500">
+                      <p className="break-all text-sm text-slate-500">
                         {employee.email}
                       </p>
                     </div>
@@ -495,7 +495,7 @@ export default function EmployeeListPage() {
                   <DetailItem label="Employee ID" value={employee.employee_code} />
                   <DetailItem label="Department" value={employee.division} />
                   <div className="col-span-2 min-w-0">
-                    <dt className="text-xs text-slate-500">Role</dt>
+                    <dt className="text-sm text-slate-500">Role</dt>
                     <dd className="mt-0.5 break-words text-sm text-slate-800">
                       {employee.role}
                     </dd>
@@ -668,19 +668,19 @@ export default function EmployeeListPage() {
               />
             </div>
 
-            <div className="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
                 disabled={isSaving}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
+                className="w-full rounded-lg border border-slate-200 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 sm:w-auto"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+                className="w-full rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50 sm:w-auto"
               >
                 {isSaving ? "Creating account..." : "Create Employee"}
               </button>
@@ -695,7 +695,7 @@ export default function EmployeeListPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="employee-status-title"
-            className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-xl bg-white p-5 shadow-xl"
           >
             <div className="mb-4 flex items-start justify-between">
               <div>
@@ -731,12 +731,12 @@ export default function EmployeeListPage() {
                 ))}
               </select>
             </label>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setStatusEmployee(null)}
                 disabled={isSaving}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                className="w-full rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 sm:w-auto"
               >
                 Cancel
               </button>
@@ -744,7 +744,7 @@ export default function EmployeeListPage() {
                 type="button"
                 onClick={handleStatusUpdate}
                 disabled={isSaving || nextStatus === statusEmployee.employment_status}
-                className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50"
+                className="w-full rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-50 sm:w-auto"
               >
                 {isSaving ? "Saving..." : "Save status"}
               </button>
@@ -759,7 +759,7 @@ export default function EmployeeListPage() {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-employee-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 text-center shadow-2xl"
           >
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-100 text-rose-600">
               <Trash2 size={24} />
@@ -786,12 +786,12 @@ export default function EmployeeListPage() {
                 {error}
               </p>
             )}
-            <div className="mt-6 flex justify-center gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center sm:gap-3">
               <button
                 type="button"
                 onClick={() => setEmployeeToDelete(null)}
                 disabled={isSaving}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                className="w-full rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
               >
                 Cancel
               </button>
@@ -799,7 +799,7 @@ export default function EmployeeListPage() {
                 type="button"
                 onClick={handleDeleteEmployee}
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-700 disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-rose-700 disabled:opacity-50 sm:w-auto"
               >
                 <Trash2 size={15} />
                 {isSaving ? "Deleting..." : "Delete permanently"}
@@ -817,10 +817,10 @@ export default function EmployeeListPage() {
             aria-labelledby="employee-details-title"
             className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6"
           >
-            <div className="mb-5 flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <Avatar employee={selectedEmployee} large />
-                <div>
+                <div className="min-w-0">
                 <h2 id="employee-details-title" className="text-lg font-semibold">
                   Employee Details
                 </h2>
@@ -829,7 +829,7 @@ export default function EmployeeListPage() {
                 </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <StatusBadge status={selectedEmployee.employment_status} />
                 <button
                   type="button"
@@ -954,7 +954,7 @@ function EmployeeActions({
     employee.employment_status === "TERMINATED";
 
   return (
-    <div className={`flex items-center gap-2 ${showLabels ? "" : "justify-center"}`}>
+    <div className={`flex items-center gap-2 ${showLabels ? "flex-wrap justify-end" : "justify-center"}`}>
       <button
         type="button"
         aria-label={`View ${employee.full_name}`}
@@ -1026,7 +1026,7 @@ function DetailItem({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-slate-500">{label}</dt>
+      <dt className="text-sm text-slate-500">{label}</dt>
       <dd className="mt-0.5 break-words text-sm font-medium text-slate-800">
         {value === null || value === undefined || value === "" ? "—" : value}
       </dd>

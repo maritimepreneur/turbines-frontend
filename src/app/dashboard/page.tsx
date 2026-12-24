@@ -15,7 +15,7 @@ export default function Home() {
         {/* Welcome Message - Mobile */}
         <div className="sm:hidden mb-6 text-center relative z-10">
           <p className="text-sm font-semibold text-white drop-shadow-lg">{user?.username}</p>
-          <p className="text-xs text-gray-200 drop-shadow-md">{user?.email}</p>
+          <p className="text-sm text-gray-200 drop-shadow-md">{user?.email}</p>
         </div>
 
         {/* Title */}
