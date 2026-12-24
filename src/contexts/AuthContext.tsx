@@ -13,6 +13,8 @@ interface User {
   username: string;
   email: string;
   role: string;
+  gender?: 'MALE' | 'FEMALE' | null;
+  img_url?: string | null;
   partner_id: number;
   created_at: string;
 }

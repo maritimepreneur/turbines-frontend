@@ -79,7 +79,7 @@ export default function Home() {
           )}
 
           {/* Employee */}
-          {['admin', 'employee', 'user'].includes(user?.role?.toLowerCase() || '') && (
+          {['admin', 'employee', 'user', 'finance'].includes(user?.role?.toLowerCase() || '') && (
             <div className="animate-[fadeInUp_0.6s_ease-out_0.4s_both]">
               <RoleCard
                 title="Employee"
