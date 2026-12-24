@@ -163,9 +163,7 @@ export default function GformPage() {
               Perbarui Respons
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Respons ditarik dari Google Forms API melalui backend.
-          </p>
+
           {responsesError && (
             <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               Gagal memuat respons: {responsesError}

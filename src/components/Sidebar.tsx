@@ -473,8 +473,27 @@ const MENU_ITEMS = [
 
 function UserSection({ onNavigate }: { onNavigate: () => void }) {
   const [open, setOpen] = useState(false);
+  const [failedAvatar, setFailedAvatar] = useState<{
+    userId: number | null;
+    src: string;
+  } | null>(null);
   const { user, logout } = useAuth();
   const pathname = usePathname();
+
+  const genderAvatar =
+    user?.gender === "FEMALE"
+      ? "/avatar-female.png"
+      : user?.gender === "MALE"
+        ? "/avatar-male.png"
+        : null;
+  const hasFailed = (src: string) =>
+    failedAvatar?.userId === (user?.id ?? null) && failedAvatar.src === src;
+  const avatarSrc =
+    user?.img_url && !hasFailed(user.img_url)
+      ? user.img_url
+      : genderAvatar && !hasFailed(genderAvatar)
+        ? genderAvatar
+        : null;
 
   const profileHref = useMemo(() => {
     const currentModule = pathname.startsWith("/bizdev")
@@ -505,13 +524,23 @@ function UserSection({ onNavigate }: { onNavigate: () => void }) {
         className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 transition"
       >
         <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 border-2 border-slate-200">
-          <Image
-            src="/avatar-placeholder.png"
-            alt="User Avatar"
-            width={40}
-            height={40}
-            className="w-full h-full object-cover"
-          />
+          {avatarSrc ? (
+            <Image
+              src={avatarSrc}
+              alt={`${user?.username ?? "User"} profile`}
+              width={40}
+              height={40}
+              unoptimized
+              onError={() =>
+                setFailedAvatar({ userId: user?.id ?? null, src: avatarSrc })
+              }
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-400">
+              <UserCircle size={26} strokeWidth={1.5} />
+            </div>
+          )}
         </div>
 
         <div className="text-left flex-1">
