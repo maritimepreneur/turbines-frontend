@@ -30,6 +30,8 @@ import {
 } from "@/services/trainingCourseApplicantService";
 import { useGoogleFormResponses } from "@/hooks/useGoogleFormResponses";
 import ApplicantCvPreview from "@/components/training-course/ApplicantCvPreview";
+import ScholarshipApplicantDashboard from "@/components/training-course/ScholarshipApplicantDashboard";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Program =
   | "Foundation"
@@ -59,9 +61,8 @@ type Applicant = {
 
 const actionOptions = [
   { value: "Invited", label: "Invited" },
-  { value: "Scheduled", label: "Scheduled" },
   { value: "Registered", label: "Registered" },
-  { value: "Eligible", label: "Done" },
+  { value: "Done", label: "Done" },
 ] as const;
 
 type PipelineStatus = (typeof actionOptions)[number]["value"];
@@ -177,6 +178,16 @@ function stageStyle(stage: Applicant["stage"]) {
 }
 
 export default function TrainingCourseDashboard() {
+  const { user } = useAuth();
+
+  if (user?.role.toUpperCase() === "SCHOLARSHIP_APPLICANT") {
+    return <ScholarshipApplicantDashboard />;
+  }
+
+  return <TrainingCourseAdminDashboard />;
+}
+
+function TrainingCourseAdminDashboard() {
   const googleFormResponses = useGoogleFormResponses();
   const [applicants, setApplicants] = useState<Applicant[]>([]);
   const [batches, setBatches] = useState<TrainingBatch[]>([]);
@@ -458,30 +469,38 @@ export default function TrainingCourseDashboard() {
   const renderActionControl = (applicant: Applicant) => (
     applicant.stage === "Done" ? (
       <span className="text-xs font-medium text-emerald-700">Active Recipient</span>
+    ) : ["Invited", "Scheduled"].includes(applicant.stage) ? (
+      <Link
+        href="/training-course/interview"
+        className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
+      >
+        <CalendarDays size={13} />
+          Jadwal
+      </Link>
     ) : (
-    <select
-      value={
-        ["Ineligible", "On reviewed"].includes(applicant.stage)
-          ? ""
-          : applicant.stage
-      }
-      onChange={(event) => {
-        const selected = actionOptions.find((option) => option.value === event.target.value);
-        if (selected) void updateApplicantStatus(applicant.id, selected.value);
-      }}
-      disabled={savingApplicantId === applicant.id}
-      aria-label={`Ubah status ${applicant.name}`}
-      className="max-w-[130px] rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition hover:border-sky-300 focus:border-sky-400 disabled:cursor-wait disabled:opacity-60"
-    >
-      <option value="" disabled>
-        {savingApplicantId === applicant.id ? "Menyimpan..." : "Pilih status"}
-      </option>
-      {actionOptions.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
+      <select
+        value={
+          ["Ineligible", "On reviewed"].includes(applicant.stage)
+            ? ""
+            : applicant.stage
+        }
+        onChange={(event) => {
+          const selected = actionOptions.find((option) => option.value === event.target.value);
+          if (selected) void updateApplicantStatus(applicant.id, selected.value);
+        }}
+        disabled={savingApplicantId === applicant.id}
+        aria-label={`Ubah status ${applicant.name}`}
+        className="max-w-[150px] rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition hover:border-sky-300 focus:border-sky-400 disabled:cursor-wait disabled:opacity-60"
+      >
+        <option value="" disabled>
+          {savingApplicantId === applicant.id ? "Menyimpan..." : "Pilih status"}
         </option>
-      ))}
-    </select>
+        {actionOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     )
   );
 
@@ -888,7 +907,7 @@ export default function TrainingCourseDashboard() {
                       </span>
                     </td>
                     <td className="px-3 py-3.5">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-nowrap items-center gap-2">
                         {renderActionControl(applicant)}
                         <button
                           type="button"

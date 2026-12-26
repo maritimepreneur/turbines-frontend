@@ -39,6 +39,7 @@ export type FormDataApplicant = {
   cv_filename?: string | null;
   esai_motivasi?: string | null;
   interview_datetime?: string | null;
+  interviewer_name?: string | null;
   selection_status?: string | null;
 };
 
@@ -101,6 +102,9 @@ function isFormDataApplicant(value: unknown): value is FormDataApplicant {
     (record.interview_datetime === undefined ||
       record.interview_datetime === null ||
       typeof record.interview_datetime === "string") &&
+    (record.interviewer_name === undefined ||
+      record.interviewer_name === null ||
+      typeof record.interviewer_name === "string") &&
     (record.selection_status === undefined ||
       record.selection_status === null ||
       typeof record.selection_status === "string")
@@ -120,11 +124,39 @@ export async function getTrainingCourseApplicants(): Promise<FormDataApplicant[]
   return applicants;
 }
 
+export async function getMyTrainingCourseApplications(): Promise<FormDataApplicant[]> {
+  const response = await axiosInstance.get<unknown>("/api/formdata/my");
+  const payload = response.data as { data?: unknown } | null;
+  if (!payload || !Array.isArray(payload.data)) {
+    throw new Error("Respons data pendaftaran saya tidak sesuai format.");
+  }
+  const applications = payload.data.filter(isFormDataApplicant);
+  if (applications.length !== payload.data.length) {
+    throw new Error("Respons data pendaftaran saya tidak sesuai format.");
+  }
+  return applications;
+}
+
 export async function updateTrainingCourseApplicantStatus(
   applicantId: number,
   status: ApplicantPipelineStatus,
 ) {
   await axiosInstance.patch(`/api/formdata/${applicantId}/pipeline-status`, { status });
+}
+
+export async function scheduleTrainingCourseInterview(
+  applicantId: number,
+  schedule: { interview_datetime: string; interviewer_name: string },
+): Promise<FormDataApplicant> {
+  const response = await axiosInstance.put<unknown>(
+    `/api/formdata/${applicantId}/interview-schedule`,
+    schedule,
+  );
+  const payload = response.data as { data?: unknown } | null;
+  if (!payload || !isFormDataApplicant(payload.data)) {
+    throw new Error("Respons jadwal interview tidak sesuai format.");
+  }
+  return payload.data;
 }
 
 export async function deleteTrainingCourseApplicant(applicantId: number): Promise<void> {

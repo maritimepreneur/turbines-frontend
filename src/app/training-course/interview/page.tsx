@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import axios from "axios";
 import { CalendarDays, ChevronDown, RefreshCw, Search, X } from "lucide-react";
 import {
   getTrainingCourseApplicants,
+  scheduleTrainingCourseInterview,
   updateTrainingCourseApplicantStatus,
   type ApplicantPipelineStatus,
   type FormDataApplicant,
@@ -92,6 +93,25 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+function formatInterviewDateTime(value: string | null | undefined) {
+  if (!value) return "Belum dijadwalkan";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${date.toLocaleString("id-ID", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta",
+  })} WIB`;
+}
+
+function toLocalDateTimeInput(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
+
 export default function InterviewPage() {
   const [applicants, setApplicants] = useState<Applicant[]>([]);
   const [batches, setBatches] = useState<TrainingBatch[]>([]);
@@ -101,6 +121,9 @@ export default function InterviewPage() {
   const [selectedScholarship, setSelectedScholarship] = useState("All Scholarships");
   const [search, setSearch] = useState("");
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
+  const [scheduleApplicant, setScheduleApplicant] = useState<Applicant | null>(null);
+  const [interviewDateTime, setInterviewDateTime] = useState("");
+  const [interviewerName, setInterviewerName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [updatingApplicantId, setUpdatingApplicantId] = useState<number | null>(null);
   const [applicantsError, setApplicantsError] = useState("");
@@ -168,6 +191,16 @@ export default function InterviewPage() {
   }, [activeBatch, activeStatus, applicants, selectedScholarship, search]);
 
   const updateStatus = async (applicant: Applicant) => {
+    if (applicant.status === "Waitlisted") {
+      setScheduleApplicant(applicant);
+      setInterviewDateTime(
+        toLocalDateTimeInput(applicant.profile.interview_datetime),
+      );
+      setInterviewerName(applicant.profile.interviewer_name ?? "");
+      setActionError("");
+      return;
+    }
+
     const action = nextAction(applicant.status);
     setUpdatingApplicantId(applicant.id);
     setActionError("");
@@ -187,6 +220,48 @@ export default function InterviewPage() {
     } catch (error) {
       console.error("Error updating interview status:", error);
       setActionError(getErrorMessage(error, "Gagal menyimpan perubahan status."));
+    } finally {
+      setUpdatingApplicantId(null);
+    }
+  };
+
+  const saveInterviewSchedule = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!scheduleApplicant) return;
+
+    const selectedDate = new Date(interviewDateTime);
+    if (Number.isNaN(selectedDate.getTime())) {
+      setActionError("Masukkan tanggal dan waktu interview yang valid.");
+      return;
+    }
+
+    setUpdatingApplicantId(scheduleApplicant.id);
+    setActionError("");
+    try {
+      const updatedRecord = await scheduleTrainingCourseInterview(
+        scheduleApplicant.id,
+        {
+          interview_datetime: selectedDate.toISOString(),
+          interviewer_name: interviewerName.trim(),
+        },
+      );
+      const updatedApplicant = mapApplicant(updatedRecord);
+      if (!updatedApplicant) {
+        throw new Error("Data applicant tidak valid setelah jadwal disimpan.");
+      }
+      setApplicants((current) =>
+        current.map((applicant) =>
+          applicant.id === updatedApplicant.id ? updatedApplicant : applicant,
+        ),
+      );
+      setScheduleApplicant(null);
+      setInterviewDateTime("");
+      setInterviewerName("");
+    } catch (error) {
+      console.error("Error saving scholarship interview schedule:", error);
+      setActionError(
+        getErrorMessage(error, "Gagal menyimpan jadwal interview."),
+      );
     } finally {
       setUpdatingApplicantId(null);
     }
@@ -350,6 +425,14 @@ export default function InterviewPage() {
                       <p className="mt-0.5 text-xs text-slate-500">
                         {applicant.program} · {applicant.institution} — {applicant.major} · Batch {applicant.batch}
                       </p>
+                      {applicant.status === "Shortlisted" && (
+                        <p className="mt-1 text-xs text-slate-600">
+                          {formatInterviewDateTime(applicant.profile.interview_datetime)}
+                          {applicant.profile.interviewer_name
+                            ? ` · ${applicant.profile.interviewer_name}`
+                            : ""}
+                        </p>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 text-slate-600 sm:px-6">
                       {applicant.scholarship}
@@ -454,6 +537,8 @@ export default function InterviewPage() {
                 ["Institusi Pendidikan Terakhir", selectedApplicant.profile.instansi_pendidikan_akhir],
                 ["Asal Instansi", selectedApplicant.profile.asal_instansi],
                 ["Esai Motivasi", selectedApplicant.profile.esai_motivasi],
+                ["Jadwal Interview", formatInterviewDateTime(selectedApplicant.profile.interview_datetime)],
+                ["Pewawancara", selectedApplicant.profile.interviewer_name],
                 ["Status Screening", selectedApplicant.status],
               ].map(([label, value]) => (
                 <div key={label}>
@@ -483,6 +568,107 @@ export default function InterviewPage() {
                 Tutup
               </button>
             </footer>
+          </section>
+        </div>
+      )}
+
+      {scheduleApplicant && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-3 backdrop-blur-[2px] sm:p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && updatingApplicantId !== scheduleApplicant.id) {
+              setScheduleApplicant(null);
+              setActionError("");
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="schedule-interview-title"
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
+              <div>
+                <p className="text-xs font-medium text-sky-700">Interview Screening</p>
+                <h2 id="schedule-interview-title" className="mt-1 text-lg font-semibold text-slate-950">
+                  Jadwalkan interview
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">{scheduleApplicant.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setScheduleApplicant(null);
+                  setActionError("");
+                }}
+                disabled={updatingApplicantId === scheduleApplicant.id}
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
+                aria-label="Tutup form jadwal interview"
+              >
+                <X size={20} />
+              </button>
+            </header>
+            <form onSubmit={(event) => void saveInterviewSchedule(event)} className="space-y-4 px-4 py-5 sm:px-6">
+              {actionError && (
+                <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                  {actionError}
+                </p>
+              )}
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Tanggal dan waktu interview
+                </span>
+                <input
+                  type="datetime-local"
+                  required
+                  value={interviewDateTime}
+                  onChange={(event) => setInterviewDateTime(event.target.value)}
+                  disabled={updatingApplicantId === scheduleApplicant.id}
+                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-800 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100 disabled:bg-slate-50"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">
+                  Nama pewawancara
+                </span>
+                <input
+                  type="text"
+                  required
+                  minLength={1}
+                  value={interviewerName}
+                  onChange={(event) => setInterviewerName(event.target.value)}
+                  disabled={updatingApplicantId === scheduleApplicant.id}
+                  placeholder="Masukkan nama pewawancara"
+                  className="h-11 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-100 disabled:bg-slate-50"
+                />
+              </label>
+              <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScheduleApplicant(null);
+                    setActionError("");
+                  }}
+                  disabled={updatingApplicantId === scheduleApplicant.id}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    updatingApplicantId === scheduleApplicant.id ||
+                    !interviewDateTime ||
+                    !interviewerName.trim()
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <CalendarDays size={16} />
+                  {updatingApplicantId === scheduleApplicant.id ? "Menyimpan..." : "Simpan & shortlist"}
+                </button>
+              </footer>
+            </form>
           </section>
         </div>
       )}
