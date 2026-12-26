@@ -81,7 +81,10 @@ export default function Sidebar() {
     const role = user?.role.toUpperCase();
     if (role === "SCHOLARSHIP_APPLICANT") {
       return MENU_ITEMS.filter(
-        (item) => item.href === "/training-course/scholarships",
+        (item) =>
+          ["/training-course/dashboard", "/training-course/scholarships"].includes(
+            item.href,
+          ),
       );
     }
     if (role === "EMPLOYEE") {
