@@ -15,7 +15,9 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   const hasRoleAccess =
     (!isScholarshipApplicant && !isEmployee) ||
     (isScholarshipApplicant &&
-      (pathname === '/dashboard' || pathname === '/training-course/scholarships')) ||
+      (pathname === '/dashboard' ||
+        pathname === '/training-course/dashboard' ||
+        pathname === '/training-course/scholarships')) ||
     (isEmployee &&
       (pathname === '/dashboard' ||
         pathname.startsWith('/employee/') ||
