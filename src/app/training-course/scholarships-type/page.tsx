@@ -1,159 +1,463 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { CheckCircle2, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import axios from "axios";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Save,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  SCHOLARSHIP_CATEGORY_OPTIONS,
+  SCHOLARSHIP_TYPE_OPTIONS,
+  calculateDiscountedPrice,
+  createScholarship,
+  deleteScholarship,
+  formatDateRange,
+  formatRupiah,
+  getScholarships,
+  toScholarshipCategoryKey,
+  toScholarshipTypeKey,
+  updateScholarship,
+  type CreateScholarshipPayload,
+  type Scholarship,
+  type ScholarshipCategoryKey,
+  type ScholarshipTypeKey,
+} from "@/services/scholarshipService";
+import ProgramTracksManager from "@/components/training-course/ProgramTracksManager";
+import {
+  ConfirmDeleteModal,
+  SuccessModal,
+} from "@/components/training-course/FeedbackModals";
 
-type ScholarshipType = {
-  id: number;
-  name: string;
-  coverage: string;
-  summary: string;
-  programs: string[];
-  quota: number;
-  enrolled: number;
-  active: boolean;
-  eligibility: string[];
-};
+const BATCH_19_REFERENCE_URL = "https://maritimmuda.id/beasiswa-cbec19";
 
-const initialTypes: ScholarshipType[] = [
+const defaultBatch19Eligibility = [
+  "WNI berusia 18-40 tahun",
+  "Membuat Kartu Tanda Anggota (e-KTA) Maritim Muda Nusantara secara gratis melalui website hub.maritimmuda.id (Diprioritaskan)",
+  "Melakukan klik repost dan mention 3 orang teman pada kolom komentar postingan Beasiswa International Blue Economist Certification Training Course - Batch 19 di Instagram feed akun @maritimmuda.id",
+  "Mengisi formulir pendaftaran online",
+  "Mengikuti seluruh rangkaian proses seleksi beasiswa",
+];
+
+const defaultBatch19Benefits = [
+  "Pelatihan International Blue Economist Certification Training Course - Foundation Level bersertifikat senilai USD 199 (29 Desember 2026, online)",
+  "Ujian Sertifikasi Internasional Certified Blue Economist (CBEc) - Foundation Level oleh The Blue Economist International Association secara hibrid senilai USD 200",
+  "Keanggotaan The Blue Economist International Association senilai USD 70 - USD 100 pada 1 tahun pertama mulai 1 Februari 2027",
+  "Studi Lapangan Ekonomi Biru di Jakarta selama 2 hari 1 malam (19 - 20 Januari 2027)",
+];
+
+const BATCH_19_PRESETS: Array<CreateScholarshipPayload> = [
   {
-    id: 1,
-    name: "Beasiswa Penuh (Full Grant)",
-    coverage: "100% Biaya Pelatihan + Lab Kit",
-    summary: "100% Biaya · Foundation, Foundation & Spec",
-    programs: ["Foundation", "Foundation & Spec"],
-    quota: 25,
-    enrolled: 18,
-    active: true,
-    eligibility: [
-      "IPK minimal 3.25 atau surat rekomendasi dosen pembimbing",
-      "Lulus seleksi administrasi Form Data dan wawancara teknis",
-      "Berkomitmen menyelesaikan seluruh modul hingga proyek akhir",
-    ],
-  },
-  {
-    id: 2,
-    name: "Beasiswa Prestasi (Merit)",
-    coverage: "75% Biaya Pelatihan",
-    summary: "75% Biaya · Specialization",
-    programs: ["Specialization"],
-    quota: 20,
-    enrolled: 14,
-    active: true,
-    eligibility: [
-      "Memiliki prestasi akademik atau non-akademik",
-      "Lulus seleksi administrasi dan wawancara",
-      "Berkomitmen mengikuti program sampai selesai",
-    ],
-  },
-  {
-    id: 3,
-    name: "Co-Funding Mitra Industri",
-    coverage: "50% Biaya oleh Mitra Industri",
-    summary: "50% Mitra · Executive",
-    programs: ["Executive"],
-    quota: 10,
-    enrolled: 6,
-    active: true,
-    eligibility: [
-      "Memenuhi kriteria program Executive",
-      "Lulus proses seleksi mitra industri",
-      "Bersedia mengikuti ketentuan dari mitra",
-    ],
-  },
-  {
-    id: 4,
-    name: "Subsidi Ujian & Sertifikasi",
-    coverage: "Biaya Ujian 100%",
-    summary: "Ujian 100% · Semua Jalur",
-    programs: ["Foundation", "Specialization", "Foundation & Spec", "Executive"],
+    name: "CBEc Batch 19 - Fully Funded",
+    date: "2026-12-29",
+    end_date: "2027-02-05",
+    batch_label: "Batch 19",
+    type: "fully",
+    category: "individual",
+    original_price: 1799900,
+    discount: 100,
     quota: 15,
-    enrolled: 9,
-    active: true,
-    eligibility: [
-      "Terdaftar pada salah satu jalur program",
-      "Menyelesaikan modul pembelajaran yang diwajibkan",
-      "Memenuhi persyaratan untuk mengikuti ujian sertifikasi",
-    ],
+    benefits: defaultBatch19Benefits,
+    eligibility: defaultBatch19Eligibility,
+    reference_url: BATCH_19_REFERENCE_URL,
+  },
+  {
+    name: "CBEc Batch 19 - Partial Funded A",
+    date: "2026-12-29",
+    end_date: "2027-02-05",
+    batch_label: "Batch 19",
+    type: "partial_a",
+    category: "individual",
+    original_price: 1299900,
+    discount: 0,
+    quota: 10,
+    benefits: defaultBatch19Benefits,
+    eligibility: defaultBatch19Eligibility,
+    reference_url: BATCH_19_REFERENCE_URL,
+  },
+  {
+    name: "CBEc Batch 19 - Partial Funded B",
+    date: "2026-12-29",
+    end_date: "2027-02-05",
+    batch_label: "Batch 19",
+    type: "partial_b",
+    category: "individual",
+    original_price: 1799900,
+    discount: 0,
+    quota: 5,
+    benefits: defaultBatch19Benefits,
+    eligibility: defaultBatch19Eligibility,
+    reference_url: BATCH_19_REFERENCE_URL,
   },
 ];
 
-const emptyNewType = {
-  name: "",
-  coverage: "",
-  programs: "",
-  quota: "",
+type ScholarshipDraft = {
+  name: string;
+  batch_label: string;
+  date: string;
+  end_date: string;
+  type: ScholarshipTypeKey;
+  category: ScholarshipCategoryKey;
+  original_price: string;
+  discount: string;
+  quota: string;
+  reference_url: string;
+  benefitsText: string;
+  eligibilityText: string;
 };
 
+const emptyNewDraft: ScholarshipDraft = {
+  name: "",
+  batch_label: "Batch 19",
+  date: "2026-12-29",
+  end_date: "2027-02-05",
+  type: "partial_a",
+  category: "individual",
+  original_price: "1299900",
+  discount: "0",
+  quota: "10",
+  reference_url: BATCH_19_REFERENCE_URL,
+  benefitsText: defaultBatch19Benefits.join("\n"),
+  eligibilityText: defaultBatch19Eligibility.join("\n"),
+};
+
+function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message || fallback;
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+}
+
+function parseLines(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function toDraft(scholarship: Scholarship): ScholarshipDraft {
+  return {
+    name: scholarship.name,
+    batch_label: scholarship.batch_label ?? "",
+    date: scholarship.date ? scholarship.date.slice(0, 10) : "2026-12-29",
+    end_date: scholarship.end_date ? scholarship.end_date.slice(0, 10) : "",
+    type: toScholarshipTypeKey(scholarship.type),
+    category: toScholarshipCategoryKey(scholarship.category),
+    original_price: String(Number(scholarship.original_price ?? 0)),
+    discount: String(Number(scholarship.discount ?? 0)),
+    quota: String(Number(scholarship.quota ?? 0)),
+    reference_url: scholarship.reference_url ?? "",
+    benefitsText: (scholarship.benefits ?? []).join("\n"),
+    eligibilityText: (scholarship.eligibility ?? []).join("\n"),
+  };
+}
+
+function validateDraft(draft: ScholarshipDraft): string | null {
+  if (!draft.name.trim()) return "Nama beasiswa wajib diisi.";
+  const originalPrice = Number(draft.original_price);
+  const discount = Number(draft.discount);
+  const quota = Number(draft.quota);
+
+  if (!Number.isFinite(originalPrice) || originalPrice < 0) {
+    return "Harga asli harus berupa angka 0 atau lebih.";
+  }
+  if (!Number.isInteger(discount) || discount < 0 || discount > 100) {
+    return "Diskon harus berupa bilangan bulat antara 0 sampai 100.";
+  }
+  if (!Number.isInteger(quota) || quota < 0) {
+    return "Kuota harus berupa bilangan bulat 0 atau lebih.";
+  }
+  if (draft.end_date && draft.date && draft.end_date < draft.date) {
+    return "Tanggal akhir program tidak boleh lebih awal dari tanggal mulai.";
+  }
+  return null;
+}
+
 export default function ScholarshipsTypePage() {
-  const [types, setTypes] = useState(initialTypes);
-  const [selectedId, setSelectedId] = useState(initialTypes[0].id);
-  const [quotaDraft, setQuotaDraft] = useState(String(initialTypes[0].quota));
-  const [quotaNotice, setQuotaNotice] = useState("");
+  const [scholarships, setScholarships] = useState<Scholarship[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<ScholarshipDraft | null>(null);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionNotice, setActionNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [isTogglingStatus, setIsTogglingStatus] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [successPopup, setSuccessPopup] = useState<{
+    title: string;
+    description: string;
+  } | null>(null);
+  const [isSyncingPresets, setIsSyncingPresets] = useState(false);
+
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [newType, setNewType] = useState(emptyNewType);
+  const [newDraft, setNewDraft] = useState<ScholarshipDraft>(emptyNewDraft);
+  const [isCreating, setIsCreating] = useState(false);
   const [formError, setFormError] = useState("");
+  const [activeTab, setActiveTab] = useState<"scholarships" | "programs">("scholarships");
+  const [batchFilter, setBatchFilter] = useState<string>("ALL");
 
-  const selectedType = types.find((type) => type.id === selectedId) ?? types[0];
-  const enrolledPercent = selectedType
-    ? Math.round((selectedType.enrolled / selectedType.quota) * 100)
-    : 0;
-
-  const selectType = (type: ScholarshipType) => {
-    setSelectedId(type.id);
-    setQuotaDraft(String(type.quota));
-    setQuotaNotice("");
-  };
-
-  const saveQuota = () => {
-    const quota = Number(quotaDraft);
-    if (!Number.isInteger(quota) || quota < selectedType.enrolled || quota < 1) {
-      setQuotaNotice(`Kuota maksimal harus minimal ${selectedType.enrolled} kursi.`);
-      return;
+  const fetchScholarships = useCallback(async (preferredId?: number | null) => {
+    setIsLoading(true);
+    setLoadError("");
+    try {
+      const data = await getScholarships();
+      const sorted = [...data].sort((a, b) => a.id - b.id);
+      setScholarships(sorted);
+      setSelectedId((prev) => {
+        const target = preferredId ?? prev;
+        if (target && sorted.some((item) => item.id === target)) return target;
+        return sorted[0]?.id ?? null;
+      });
+    } catch (error: unknown) {
+      setLoadError(
+        getApiErrorMessage(error, "Gagal memuat data tipe beasiswa dari server."),
+      );
+    } finally {
+      setIsLoading(false);
     }
+  }, []);
 
-    setTypes((current) =>
-      current.map((type) => (type.id === selectedId ? { ...type, quota } : type)),
+  useEffect(() => {
+    void fetchScholarships();
+  }, [fetchScholarships]);
+
+  const batchOptions = useMemo(() => {
+    const labels = new Set<string>();
+    for (const item of scholarships) {
+      const label = (item.batch_label ?? "").trim();
+      if (label) labels.add(label);
+    }
+    return ["ALL", ...Array.from(labels).sort((a, b) => a.localeCompare(b))];
+  }, [scholarships]);
+
+  const filteredScholarships = useMemo(() => {
+    if (batchFilter === "ALL") return scholarships;
+    return scholarships.filter(
+      (item) => (item.batch_label ?? "").trim() === batchFilter,
     );
-    setQuotaNotice("Kuota berhasil disimpan.");
+  }, [batchFilter, scholarships]);
+
+  const selected = useMemo(
+    () => scholarships.find((item) => item.id === selectedId) ?? null,
+    [scholarships, selectedId],
+  );
+
+  useEffect(() => {
+    setEditDraft(selected ? toDraft(selected) : null);
+    setConfirmDelete(false);
+  }, [selected]);
+
+  const missingPresets = useMemo(() => {
+    const existingTypes = new Set(
+      scholarships.map((item) => toScholarshipTypeKey(item.type)),
+    );
+    return BATCH_19_PRESETS.filter((preset) => !existingTypes.has(preset.type));
+  }, [scholarships]);
+
+  const editPreviewPrice = useMemo(() => {
+    if (!editDraft) return 0;
+    return calculateDiscountedPrice(
+      Number(editDraft.original_price),
+      Number(editDraft.discount),
+    );
+  }, [editDraft]);
+
+  const newPreviewPrice = useMemo(
+    () =>
+      calculateDiscountedPrice(
+        Number(newDraft.original_price),
+        Number(newDraft.discount),
+      ),
+    [newDraft.original_price, newDraft.discount],
+  );
+
+  const selectItem = (item: Scholarship) => {
+    setSelectedId(item.id);
+    setActionNotice(null);
+    setConfirmDelete(false);
   };
 
-  const addType = (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveChanges = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const quota = Number(newType.quota);
-    const programs = newType.programs
-      .split(",")
-      .map((program) => program.trim())
-      .filter(Boolean);
+    if (!selected || !editDraft) return;
 
-    if (!Number.isInteger(quota) || quota < 1 || programs.length === 0) {
-      setFormError("Isi kuota dengan angka lebih dari 0 dan minimal satu jalur program.");
+    const validationError = validateDraft(editDraft);
+    if (validationError) {
+      setActionNotice({ kind: "error", text: validationError });
       return;
     }
 
-    const created: ScholarshipType = {
-      id: Date.now(),
-      name: newType.name.trim(),
-      coverage: newType.coverage.trim(),
-      summary: `${newType.coverage.trim()} · ${programs.join(", ")}`,
-      programs,
-      quota,
-      enrolled: 0,
-      active: true,
-      eligibility: [
-        "Memenuhi persyaratan administrasi program",
-        "Lulus proses seleksi yang berlaku",
-        "Berkomitmen menyelesaikan seluruh modul",
-      ],
-    };
+    setIsSaving(true);
+    setActionNotice(null);
+    try {
+      const updated = await updateScholarship(selected.id, {
+        name: editDraft.name.trim(),
+        batch_label: editDraft.batch_label.trim() || null,
+        date: editDraft.date,
+        end_date: editDraft.end_date || null,
+        type: editDraft.type,
+        category: editDraft.category,
+        original_price: Number(editDraft.original_price),
+        discount: Number(editDraft.discount),
+        quota: Number(editDraft.quota),
+        reference_url: editDraft.reference_url.trim() || null,
+        benefits: parseLines(editDraft.benefitsText),
+        eligibility: parseLines(editDraft.eligibilityText),
+      });
+      setScholarships((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setActionNotice(null);
+      setSuccessPopup({
+        title: "Perubahan berhasil disimpan",
+        description: `Data beasiswa "${updated.name}" berhasil diperbarui di database dan langsung tersinkron ke halaman user.`,
+      });
+    } catch (error: unknown) {
+      setActionNotice({
+        kind: "error",
+        text: getApiErrorMessage(error, "Gagal menyimpan perubahan beasiswa."),
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-    setTypes((current) => [...current, created]);
-    setSelectedId(created.id);
-    setQuotaDraft(String(created.quota));
-    setQuotaNotice("");
-    setNewType(emptyNewType);
+  const handleToggleStatus = async () => {
+    if (!selected) return;
+    const nextStatus = selected.status === "Active" ? "DEACTIVE" : "ACTIVE";
+    setIsTogglingStatus(true);
+    setActionNotice(null);
+    try {
+      const updated = await updateScholarship(selected.id, { status: nextStatus });
+      setScholarships((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setActionNotice(null);
+      setSuccessPopup({
+        title:
+          updated.status === "Active"
+            ? "Beasiswa diaktifkan"
+            : "Beasiswa dinonaktifkan",
+        description: `Status "${updated.name}" berhasil diubah menjadi ${updated.status === "Active" ? "Aktif" : "Nonaktif"}.`,
+      });
+    } catch (error: unknown) {
+      setActionNotice({
+        kind: "error",
+        text: getApiErrorMessage(error, "Gagal mengubah status beasiswa."),
+      });
+    } finally {
+      setIsTogglingStatus(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!selected) return;
+    setIsDeleting(true);
+    setActionNotice(null);
+    try {
+      await deleteScholarship(selected.id);
+      const remaining = scholarships.filter((item) => item.id !== selected.id);
+      setScholarships(remaining);
+      setSelectedId(remaining[0]?.id ?? null);
+      const deletedName = selected.name;
+      setConfirmDelete(false);
+      setActionNotice(null);
+      setSuccessPopup({
+        title: "Beasiswa berhasil dihapus",
+        description: `Data "${deletedName}" telah dihapus permanen dari database.`,
+      });
+    } catch (error: unknown) {
+      setActionNotice({
+        kind: "error",
+        text: getApiErrorMessage(error, "Gagal menghapus data beasiswa."),
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const validationError = validateDraft(newDraft);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
+    setIsCreating(true);
     setFormError("");
-    setIsAddModalOpen(false);
+    try {
+      const created = await createScholarship({
+        name: newDraft.name.trim(),
+        batch_label: newDraft.batch_label.trim() || null,
+        date: newDraft.date,
+        end_date: newDraft.end_date || null,
+        type: newDraft.type,
+        category: newDraft.category,
+        original_price: Number(newDraft.original_price),
+        discount: Number(newDraft.discount),
+        quota: Number(newDraft.quota),
+        reference_url: newDraft.reference_url.trim() || null,
+        benefits: parseLines(newDraft.benefitsText),
+        eligibility: parseLines(newDraft.eligibilityText),
+      });
+      setScholarships((current) => [...current, created]);
+      setSelectedId(created.id);
+      setNewDraft(emptyNewDraft);
+      setIsAddModalOpen(false);
+      setActionNotice(null);
+      setSuccessPopup({
+        title: "Tipe beasiswa berhasil ditambahkan",
+        description: `Beasiswa "${created.name}" berhasil disimpan ke database dan langsung tampil di halaman user.`,
+      });
+    } catch (error: unknown) {
+      setFormError(getApiErrorMessage(error, "Gagal menambahkan tipe beasiswa."));
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleSyncPresets = async () => {
+    if (missingPresets.length === 0) return;
+    setIsSyncingPresets(true);
+    setActionNotice(null);
+    try {
+      const createdList: Scholarship[] = [];
+      for (const preset of missingPresets) {
+        const created = await createScholarship(preset);
+        createdList.push(created);
+      }
+      setScholarships((current) => [...current, ...createdList]);
+      if (createdList[0]) setSelectedId(createdList[0].id);
+      setActionNotice(null);
+      setSuccessPopup({
+        title: "Preset berhasil ditambahkan",
+        description: `${createdList.length} skema resmi CBEc Batch 19 berhasil disimpan ke database.`,
+      });
+    } catch (error: unknown) {
+      setActionNotice({
+        kind: "error",
+        text: getApiErrorMessage(
+          error,
+          "Gagal menyinkronkan preset CBEc Batch 19 ke database.",
+        ),
+      });
+    } finally {
+      setIsSyncingPresets(false);
+    }
   };
 
   return (
@@ -168,184 +472,611 @@ export default function ScholarshipsTypePage() {
             Tipe &amp; Skema Beasiswa
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Pilih salah satu tipe di sebelah kiri untuk melihat detail cakupan, kuota, dan syarat kelayakannya.
+            Seluruh harga, diskon, kuota, fasilitas, syarat, kategori, dan status disimpan langsung di database backend.{" "}
+            <a
+              href={BATCH_19_REFERENCE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-sky-700 hover:text-sky-800 hover:underline"
+            >
+              Referensi resmi Batch 19
+              <ExternalLink size={13} />
+            </a>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setFormError("");
-            setIsAddModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-800"
-        >
-          <Plus size={16} />
-          Tambah Tipe
-        </button>
+
+        {activeTab === "scholarships" && (
+        <div className="flex flex-wrap items-center gap-2">
+          {missingPresets.length > 0 && !isLoading && !loadError && (
+            <button
+              type="button"
+              onClick={handleSyncPresets}
+              disabled={isSyncingPresets}
+              className="inline-flex items-center gap-2 rounded-lg border border-sky-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-sky-800 transition hover:bg-sky-50 disabled:opacity-60"
+            >
+              {isSyncingPresets ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <RefreshCw size={15} />
+              )}
+              Tambah Preset Batch 19 ({missingPresets.length})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setFormError("");
+              setNewDraft(emptyNewDraft);
+              setIsAddModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-800"
+          >
+            <Plus size={16} />
+            Tambah Tipe
+          </button>
+        </div>
+        )}
       </header>
 
-      <main className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.3fr)]">
-        <section aria-label="Daftar tipe beasiswa" className="space-y-2">
-          {types.map((type) => {
-            const isSelected = type.id === selectedId;
-            return (
-              <button
-                key={type.id}
-                type="button"
-                onClick={() => selectType(type)}
-                aria-pressed={isSelected}
-                className={`w-full rounded-xl border bg-white p-3 text-left transition ${
-                  isSelected
-                    ? "border-sky-700 ring-1 ring-sky-700"
-                    : "border-slate-200 hover:border-sky-300"
-                }`}
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-semibold text-slate-900">{type.name}</span>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                      type.active
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {type.active ? "Aktif" : "Nonaktif"}
-                  </span>
-                </span>
-                <span className="mt-1.5 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-sky-800">{type.summary}</span>
-                  <span className="shrink-0 text-slate-500">
-                    {type.enrolled}/{type.quota} kursi
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </section>
+      <div className="mb-5 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab("scholarships")}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            activeTab === "scholarships"
+              ? "bg-sky-700 text-white shadow-sm"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          Skema Beasiswa ({scholarships.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("programs")}
+          className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            activeTab === "programs"
+              ? "bg-sky-700 text-white shadow-sm"
+              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          Jalur Program &amp; Isi Card
+        </button>
+      </div>
 
-        {selectedType && (
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="border-b border-slate-100 pb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold text-slate-950">{selectedType.name}</h2>
-                <span
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                    selectedType.active
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-slate-100 text-slate-600"
+      {activeTab === "programs" ? (
+        <ProgramTracksManager />
+      ) : (
+        <>
+
+      {actionNotice && (
+        <div
+          role="status"
+          className={`mb-4 rounded-lg border px-4 py-2.5 text-sm ${
+            actionNotice.kind === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-700"
+          }`}
+        >
+          {actionNotice.text}
+        </div>
+      )}
+
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void fetchScholarships()}
+            className="inline-flex items-center gap-1.5 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+          >
+            <RefreshCw size={13} />
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-12 text-sm text-slate-500">
+          <Loader2 size={18} className="mr-2 animate-spin text-sky-700" />
+          Memuat data tipe beasiswa dari backend...
+        </div>
+      ) : scholarships.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <h2 className="text-base font-semibold text-slate-900">
+            Belum ada data tipe beasiswa di backend
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Tambahkan 3 skema resmi CBEc Batch 19 (Fully Funded, Partial Funded A, Partial Funded B) atau buat tipe baru secara manual.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleSyncPresets}
+              disabled={isSyncingPresets}
+              className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:opacity-60"
+            >
+              {isSyncingPresets ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <RefreshCw size={15} />
+              )}
+              Muat Preset CBEc Batch 19
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFormError("");
+                setIsAddModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <Plus size={15} />
+              Tambah Manual
+            </button>
+          </div>
+        </div>
+      ) : (
+        <main className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.3fr)]">
+          <section aria-label="Daftar tipe beasiswa" className="space-y-2.5">
+            {batchOptions.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {batchOptions.map((option) => {
+                  const active = batchFilter === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setBatchFilter(option)}
+                      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                        active
+                          ? "bg-sky-700 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {option === "ALL" ? `Semua (${scholarships.length})` : option}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {filteredScholarships.map((item) => {
+              const isSelected = item.id === selectedId;
+              const isActive = item.status === "Active";
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectItem(item)}
+                  aria-pressed={isSelected}
+                  className={`w-full rounded-xl border bg-white p-3.5 text-left transition ${
+                    isSelected
+                      ? "border-sky-700 ring-1 ring-sky-700"
+                      : "border-slate-200 hover:border-sky-300"
                   }`}
                 >
-                  {selectedType.active ? "Aktif" : "Nonaktif"}
-                </span>
-              </div>
-              <p className="mt-1 text-sm leading-5 text-slate-600">
-                {selectedType.coverage} untuk mahasiswa yang memenuhi kriteria dan lolos tahap seleksi.
-              </p>
-              <button
-                type="button"
-                onClick={() =>
-                  setTypes((current) =>
-                    current.map((type) =>
-                      type.id === selectedId ? { ...type, active: !type.active } : type,
-                    ),
-                  )
-                }
-                className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
-              >
-                {selectedType.active ? "Nonaktifkan Tipe" : "Aktifkan Tipe"}
-              </button>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Cakupan Biaya</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">{selectedType.coverage}</p>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Jalur Berlaku</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">
-                  {selectedType.programs.join(", ")}
-                </p>
-              </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">Kuota Terisi</p>
-                <p className="mt-1 text-sm font-semibold text-sky-800">
-                  {selectedType.enrolled} / {selectedType.quota} kursi ({enrolledPercent}%)
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <h3 className="text-sm font-medium text-slate-800">Syarat &amp; Kelayakan</h3>
-              <ul className="mt-2 space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                {selectedType.eligibility.map((requirement) => (
-                  <li key={requirement} className="flex items-start gap-2 text-xs leading-5 text-slate-600">
-                    <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-sky-700" />
-                    <span>{requirement}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="mt-4 border-t border-slate-100 pt-3">
-              <label htmlFor="scholarship-quota" className="block text-xs text-slate-500">
-                Ubah Kuota Maksimal
-              </label>
-              <div className="mt-1 flex flex-wrap items-start gap-2">
-                <input
-                  id="scholarship-quota"
-                  type="number"
-                  min={selectedType.enrolled}
-                  step={1}
-                  value={quotaDraft}
-                  onChange={(event) => {
-                    setQuotaDraft(event.target.value);
-                    setQuotaNotice("");
-                  }}
-                  className="w-24 rounded-md border border-slate-200 px-2.5 py-1.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
-                />
-                <button
-                  type="button"
-                  onClick={saveQuota}
-                  className="rounded-md bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-800"
-                >
-                  Simpan Kuota
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-slate-900">
+                        {item.name}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-slate-500">
+                        {item.batch_label ? `${item.batch_label} · ` : ""}
+                        {item.type} · {formatDateRange(item.date, item.end_date)}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                        isActive
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {isActive ? "Aktif" : "Nonaktif"}
+                    </span>
+                  </span>
+                  <span className="mt-2 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-sky-800">
+                      {formatRupiah(Number(item.price))}
+                    </span>
+                    <span className="shrink-0 text-slate-500">
+                      {item.discount > 0 ? `Diskon ${item.discount}% · ` : ""}
+                      Kuota {item.quota ?? 0}
+                    </span>
+                  </span>
                 </button>
-                {quotaNotice && (
-                  <p
-                    role="status"
-                    className={`basis-full text-xs ${
-                      quotaNotice.startsWith("Kuota berhasil")
-                        ? "text-emerald-700"
-                        : "text-red-600"
-                    }`}
-                  >
-                    {quotaNotice}
-                  </p>
-                )}
-              </div>
+              );
+            })}
             </div>
           </section>
-        )}
-      </main>
+
+          {selected && editDraft && (
+            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-semibold text-slate-950">
+                      {selected.name}
+                    </h2>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                        selected.status === "Active"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {selected.status === "Active" ? "Aktif" : "Nonaktif"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Kode:{" "}
+                    <span className="font-mono text-slate-700">{selected.code}</span>
+                    {selected.reference_url && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <a
+                          href={selected.reference_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline"
+                        >
+                          Link Resmi
+                          <ExternalLink size={11} />
+                        </a>
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleStatus}
+                    disabled={isTogglingStatus}
+                    className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+                  >
+                    {selected.status === "Active" ? "Nonaktifkan" : "Aktifkan"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100"
+                  >
+                    <Trash2 size={13} />
+                    Hapus
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-xs text-slate-500">Harga Akhir (DB)</p>
+                  <p className="mt-1 text-base font-bold text-sky-800">
+                    {formatRupiah(Number(selected.price))}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-xs text-slate-500">Harga Asli / Diskon</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
+                    {formatRupiah(Number(selected.original_price))} · {selected.discount}%
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <p className="text-xs text-slate-500">Kuota Penerima (DB)</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-900">
+                    {selected.quota ?? 0} kursi ({selected.type})
+                  </p>
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleSaveChanges}
+                className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Edit Data Beasiswa (Tersimpan ke Database)
+                  </h3>
+                  <span className="text-xs text-slate-600">
+                    Pratinjau harga akhir:{" "}
+                    <strong className="text-sky-800">
+                      {formatRupiah(editPreviewPrice)}
+                    </strong>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block text-xs font-medium text-slate-700">
+                    Nama Beasiswa
+                    <input
+                      required
+                      value={editDraft.name}
+                      onChange={(event) =>
+                        setEditDraft({ ...editDraft, name: event.target.value })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700">
+                    Batch / Periode
+                    <input
+                      value={editDraft.batch_label}
+                      onChange={(event) =>
+                        setEditDraft({ ...editDraft, batch_label: event.target.value })
+                      }
+                      placeholder="Contoh: Batch 20"
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700">
+                    Harga Asli (Rp)
+                    <input
+                      required
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={editDraft.original_price}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          original_price: event.target.value,
+                        })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700">
+                    Diskon (%)
+                    <input
+                      required
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={editDraft.discount}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          discount: event.target.value,
+                        })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700 sm:col-span-2">
+                    Kuota Penerima (kursi)
+                    <input
+                      required
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={editDraft.quota}
+                      onChange={(event) =>
+                        setEditDraft({ ...editDraft, quota: event.target.value })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100 sm:w-44"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700">
+                    Tanggal Mulai Program
+                    <input
+                      required
+                      type="date"
+                      value={editDraft.date}
+                      onChange={(event) =>
+                        setEditDraft({ ...editDraft, date: event.target.value })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700">
+                    Tanggal Akhir Program
+                    <input
+                      type="date"
+                      min={editDraft.date || undefined}
+                      value={editDraft.end_date}
+                      onChange={(event) =>
+                        setEditDraft({ ...editDraft, end_date: event.target.value })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700">
+                    Tipe Beasiswa
+                    <select
+                      value={editDraft.type}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          type: event.target.value as ScholarshipTypeKey,
+                        })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    >
+                      {SCHOLARSHIP_TYPE_OPTIONS.map((option) => (
+                        <option key={option.key} value={option.key}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700">
+                    Kategori Peserta
+                    <select
+                      value={editDraft.category}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          category: event.target.value as ScholarshipCategoryKey,
+                        })
+                      }
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    >
+                      {SCHOLARSHIP_CATEGORY_OPTIONS.map((option) => (
+                        <option key={option.key} value={option.key}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700 sm:col-span-2">
+                    Link Referensi Resmi (opsional)
+                    <input
+                      type="url"
+                      value={editDraft.reference_url}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          reference_url: event.target.value,
+                        })
+                      }
+                      placeholder="https://maritimmuda.id/beasiswa-cbec19"
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700 sm:col-span-2">
+                    Fasilitas &amp; Paket Beasiswa (satu item per baris)
+                    <textarea
+                      rows={4}
+                      value={editDraft.benefitsText}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          benefitsText: event.target.value,
+                        })
+                      }
+                      placeholder="Tulis satu fasilitas per baris..."
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs leading-5 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+
+                  <label className="block text-xs font-medium text-slate-700 sm:col-span-2">
+                    Syarat &amp; Kelayakan (satu item per baris)
+                    <textarea
+                      rows={4}
+                      value={editDraft.eligibilityText}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          eligibilityText: event.target.value,
+                        })
+                      }
+                      placeholder="Tulis satu syarat per baris..."
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs leading-5 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-sky-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-800 disabled:opacity-60"
+                  >
+                    {isSaving ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Save size={14} />
+                    )}
+                    {isSaving ? "Menyimpan..." : "Simpan Semua Perubahan"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditDraft(toDraft(selected));
+                      setActionNotice(null);
+                    }}
+                    className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Reset Form
+                  </button>
+                </div>
+              </form>
+
+              {(selected.benefits?.length ?? 0) > 0 && (
+                <div className="mt-4">
+                  <h3 className="text-sm font-medium text-slate-800">
+                    Pratinjau Fasilitas &amp; Paket Beasiswa (dari DB)
+                  </h3>
+                  <ul className="mt-2 space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    {selected.benefits.map((benefit) => (
+                      <li
+                        key={benefit}
+                        className="flex items-start gap-2 text-xs leading-5 text-slate-600"
+                      >
+                        <CheckCircle2
+                          size={13}
+                          className="mt-0.5 shrink-0 text-emerald-600"
+                        />
+                        <span>{benefit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {(selected.eligibility?.length ?? 0) > 0 && (
+                <div className="mt-4">
+                  <h3 className="text-sm font-medium text-slate-800">
+                    Pratinjau Syarat &amp; Kelayakan (dari DB)
+                  </h3>
+                  <ul className="mt-2 space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    {selected.eligibility.map((requirement) => (
+                      <li
+                        key={requirement}
+                        className="flex items-start gap-2 text-xs leading-5 text-slate-600"
+                      >
+                        <CheckCircle2
+                          size={13}
+                          className="mt-0.5 shrink-0 text-sky-700"
+                        />
+                        <span>{requirement}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+        </main>
+      )}
 
       {isAddModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setIsAddModalOpen(false);
           }}
         >
           <form
-            onSubmit={addType}
+            onSubmit={handleCreate}
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-scholarship-type-title"
-            className="w-full max-w-lg rounded-xl bg-white shadow-xl"
+            className="my-auto w-full max-w-lg rounded-xl bg-white shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 id="add-scholarship-type-title" className="text-lg font-semibold text-slate-950">
+              <h2
+                id="add-scholarship-type-title"
+                className="text-lg font-semibold text-slate-950"
+              >
                 Tambah Tipe Beasiswa
               </h2>
               <button
@@ -358,51 +1089,213 @@ export default function ScholarshipsTypePage() {
               </button>
             </div>
 
-            <div className="space-y-4 p-5">
+            <div className="max-h-[70vh] space-y-4 overflow-y-auto p-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-slate-700">
+                  Nama Beasiswa
+                  <input
+                    required
+                    value={newDraft.name}
+                    onChange={(event) =>
+                      setNewDraft({ ...newDraft, name: event.target.value })
+                    }
+                    placeholder="Contoh: CBEc Batch 20 - Partial Funded A"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+
+                <label className="block text-sm font-medium text-slate-700">
+                  Batch / Periode
+                  <input
+                    value={newDraft.batch_label}
+                    onChange={(event) =>
+                      setNewDraft({ ...newDraft, batch_label: event.target.value })
+                    }
+                    placeholder="Contoh: Batch 20"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-slate-700">
+                  Tipe Beasiswa
+                  <select
+                    value={newDraft.type}
+                    onChange={(event) =>
+                      setNewDraft({
+                        ...newDraft,
+                        type: event.target.value as ScholarshipTypeKey,
+                      })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  >
+                    {SCHOLARSHIP_TYPE_OPTIONS.map((option) => (
+                      <option key={option.key} value={option.key}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block text-sm font-medium text-slate-700">
+                  Kategori Peserta
+                  <select
+                    value={newDraft.category}
+                    onChange={(event) =>
+                      setNewDraft({
+                        ...newDraft,
+                        category: event.target.value as ScholarshipCategoryKey,
+                      })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  >
+                    {SCHOLARSHIP_CATEGORY_OPTIONS.map((option) => (
+                      <option key={option.key} value={option.key}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <label className="block text-sm font-medium text-slate-700">
+                  Harga Asli (Rp)
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={newDraft.original_price}
+                    onChange={(event) =>
+                      setNewDraft({
+                        ...newDraft,
+                        original_price: event.target.value,
+                      })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+
+                <label className="block text-sm font-medium text-slate-700">
+                  Diskon (%)
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={newDraft.discount}
+                    onChange={(event) =>
+                      setNewDraft({ ...newDraft, discount: event.target.value })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+
+                <label className="block text-sm font-medium text-slate-700">
+                  Kuota
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={newDraft.quota}
+                    onChange={(event) =>
+                      setNewDraft({ ...newDraft, quota: event.target.value })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+              </div>
+
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                Harga akhir otomatis dihitung backend:{" "}
+                <strong className="text-sky-800">
+                  {formatRupiah(newPreviewPrice)}
+                </strong>
+              </p>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-slate-700">
+                  Tanggal Mulai Program
+                  <input
+                    required
+                    type="date"
+                    value={newDraft.date}
+                    onChange={(event) =>
+                      setNewDraft({ ...newDraft, date: event.target.value })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+
+                <label className="block text-sm font-medium text-slate-700">
+                  Tanggal Akhir Program
+                  <input
+                    type="date"
+                    min={newDraft.date || undefined}
+                    value={newDraft.end_date}
+                    onChange={(event) =>
+                      setNewDraft({ ...newDraft, end_date: event.target.value })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+              </div>
+
               <label className="block text-sm font-medium text-slate-700">
-                Nama Tipe
+                Link Referensi Resmi (opsional)
                 <input
-                  required
-                  value={newType.name}
-                  onChange={(event) => setNewType({ ...newType, name: event.target.value })}
-                  placeholder="Contoh: Beasiswa Prestasi"
+                  type="url"
+                  value={newDraft.reference_url}
+                  onChange={(event) =>
+                    setNewDraft({
+                      ...newDraft,
+                      reference_url: event.target.value,
+                    })
+                  }
+                  placeholder="https://maritimmuda.id/beasiswa-cbec19"
                   className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                 />
               </label>
+
               <label className="block text-sm font-medium text-slate-700">
-                Cakupan Biaya
-                <input
-                  required
-                  value={newType.coverage}
-                  onChange={(event) => setNewType({ ...newType, coverage: event.target.value })}
-                  placeholder="Contoh: 100% Biaya Pelatihan"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                Fasilitas &amp; Paket Beasiswa (satu per baris)
+                <textarea
+                  rows={3}
+                  value={newDraft.benefitsText}
+                  onChange={(event) =>
+                    setNewDraft({
+                      ...newDraft,
+                      benefitsText: event.target.value,
+                    })
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs leading-5 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                 />
               </label>
+
               <label className="block text-sm font-medium text-slate-700">
-                Jalur Program
-                <input
-                  required
-                  value={newType.programs}
-                  onChange={(event) => setNewType({ ...newType, programs: event.target.value })}
-                  placeholder="Pisahkan beberapa jalur dengan koma"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
+                Syarat &amp; Kelayakan (satu per baris)
+                <textarea
+                  rows={3}
+                  value={newDraft.eligibilityText}
+                  onChange={(event) =>
+                    setNewDraft({
+                      ...newDraft,
+                      eligibilityText: event.target.value,
+                    })
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs leading-5 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                 />
               </label>
-              <label className="block text-sm font-medium text-slate-700">
-                Kuota Maksimal
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={newType.quota}
-                  onChange={(event) => setNewType({ ...newType, quota: event.target.value })}
-                  placeholder="Contoh: 25"
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
-                />
-              </label>
-              {formError && <p role="alert" className="text-sm text-red-600">{formError}</p>}
+
+              {formError && (
+                <p role="alert" className="text-sm text-red-600">
+                  {formError}
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
@@ -415,13 +1308,36 @@ export default function ScholarshipsTypePage() {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800"
+                disabled={isCreating}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:opacity-60"
               >
-                Tambah Tipe
+                {isCreating && <Loader2 size={14} className="animate-spin" />}
+                {isCreating ? "Menyimpan..." : "Tambah Tipe"}
               </button>
             </div>
           </form>
         </div>
+      )}
+
+      {confirmDelete && selected && (
+        <ConfirmDeleteModal
+          title="Hapus skema beasiswa?"
+          itemName={selected.name}
+          description="Data akan dihapus dari database dan tidak lagi tampil di halaman user."
+          isDeleting={isDeleting}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => void handleDelete()}
+        />
+      )}
+
+      {successPopup && (
+        <SuccessModal
+          title={successPopup.title}
+          description={successPopup.description}
+          onClose={() => setSuccessPopup(null)}
+        />
+      )}
+        </>
       )}
     </div>
   );
