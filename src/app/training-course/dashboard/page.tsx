@@ -33,18 +33,13 @@ import ApplicantCvPreview from "@/components/training-course/ApplicantCvPreview"
 import ScholarshipApplicantDashboard from "@/components/training-course/ScholarshipApplicantDashboard";
 import { useAuth } from "@/contexts/AuthContext";
 
-type Program =
-  | "Foundation"
-  | "Specialization"
-  | "Executive";
-
 type Applicant = {
   id: number;
   batch: number;
   initials: string;
   name: string;
   contact: string;
-  program: Program | "Other";
+  program: string;
   institution: string;
   major: string;
   interviewDateTime: string | null;
@@ -67,13 +62,15 @@ const actionOptions = [
 
 type PipelineStatus = (typeof actionOptions)[number]["value"];
 
-function normalizeProgram(value: string): Program | "Other" {
-  const normalized = value.trim().toLowerCase();
-  if (normalized.includes("foundation") && normalized.includes("spec")) return "Other";
+function normalizeProgram(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "Belum ditentukan";
+  const normalized = trimmed.toLowerCase();
+  if (normalized.includes("foundation") && normalized.includes("spec")) return trimmed;
   if (normalized.includes("foundation")) return "Foundation";
   if (normalized.includes("specialization")) return "Specialization";
   if (normalized.includes("executive")) return "Executive";
-  return "Other";
+  return trimmed;
 }
 
 function normalizeStage(status: string, selectionStatus?: string | null): Applicant["stage"] {
@@ -428,7 +425,7 @@ function TrainingCourseAdminDashboard() {
           institution: applicant.institution || "-",
           major: applicant.major || "-",
           program: applicant.program,
-          scholarship: "Belum ditentukan",
+          scholarship: applicant.profile.pendaftaran?.trim() || "Belum ditentukan",
           batch: applicant.batch,
         })),
     [applicants],
