@@ -64,13 +64,19 @@ const SELECTION_TIMELINE: TimelineItem[] = [
 ];
 
 const TRAINING_TIMELINE: TimelineItem[] = [
-  { label: "Pendaftaran Pelatihan", date: "22 - 28 Desember 2026" },
+  { label: "Pendaftaran Pelatihan Batch 19", date: "22 - 28 Desember 2026" },
   { label: "CBEc Training Course - Foundation Level", date: "29 Desember 2026" },
-  { label: "CBEc Certification Exam - Foundation Level", date: "30 Des 2026 - 10 Jan 2027" },
+  { label: "CBEc Certification Exam - Foundation Level", date: "30 Desember 2026 - 10 Januari 2027" },
   { label: "Studi Lapangan (2H1M, Jakarta)", date: "19 - 20 Januari 2027" },
-  { label: "Penerbitan Sertifikat Foundation Level", date: "21 Januari 2027" },
+  { label: "Penerbitan Sertifikat Pelatihan & Kompetensi CBEc - Foundation Level", date: "21 Januari 2027" },
   { label: "CBEc Training & Exam - Specialization Level", date: "22 - 31 Januari 2027" },
-  { label: "Penerbitan Sertifikat Specialization Level", date: "5 Februari 2027" },
+  { label: "Penerbitan Sertifikat Pelatihan & Kompetensi CBEc - Specialization Level", date: "5 Februari 2027" },
+];
+
+const OFFICIAL_BATCH_19_TIERS = [
+  { type: "fully", name: "Fully Funded", quota: 15, price: 0 },
+  { type: "partial_a", name: "Partial Funded A", quota: 10, price: 1_299_900 },
+  { type: "partial_b", name: "Partial Funded B", quota: 5, price: 1_799_900 },
 ];
 
 type DynamicBatchGroup = {
@@ -183,6 +189,27 @@ export default function ScholarshipsPage() {
     };
   }, [loadData]);
 
+  const batch19Scholarships = useMemo(
+    () =>
+      scholarships.filter(
+        (item) => item.batch_label?.trim().toLowerCase() === "batch 19",
+      ),
+    [scholarships],
+  );
+
+  const publicScholarshipTiers = useMemo(
+    () =>
+      OFFICIAL_BATCH_19_TIERS.map((tier) => ({
+        ...tier,
+        scholarship:
+          batch19Scholarships.find((item) => {
+            const type = item.type.trim().toLowerCase();
+            return type === tier.type || type === tier.name.toLowerCase();
+          }) ?? null,
+      })),
+    [batch19Scholarships],
+  );
+
   const dynamicBatches = useMemo<DynamicBatchGroup[]>(() => {
     const existingProgramKeys = new Set<string>();
     for (const p of programs) {
@@ -195,7 +222,8 @@ export default function ScholarshipsPage() {
       const raw = (item.batch_label ?? "").trim();
       if (!raw) continue;
       const lower = raw.toLowerCase();
-      if (lower === "batch 19" || existingProgramKeys.has(lower)) continue;
+      const batchNumber = parseBatchNumber(raw, null);
+      if (batchNumber === null || batchNumber <= 19 || existingProgramKeys.has(lower)) continue;
       const existing = map.get(raw) ?? [];
       existing.push(item);
       map.set(raw, existing);
@@ -233,19 +261,18 @@ export default function ScholarshipsPage() {
   }, [programs, scholarships]);
 
   const displayBatchLabel = useMemo(() => {
-    const dbBatch = scholarships.find((item) => item.batch_label)?.batch_label;
+    const dbBatch = batch19Scholarships[0]?.batch_label;
     if (dbBatch) return dbBatch;
-    if (activeBatch) return `Batch ${activeBatch.batch_number}`;
-    return null;
-  }, [activeBatch, scholarships]);
+    return "Batch 19";
+  }, [batch19Scholarships]);
 
   const headerReferenceUrl =
-    scholarships.find((item) => item.reference_url)?.reference_url ||
+    batch19Scholarships.find((item) => item.reference_url)?.reference_url ||
     OFFICIAL_REFERENCE_URL;
 
-  const totalQuota = useMemo(
-    () => scholarships.reduce((sum, item) => sum + Number(item.quota ?? 0), 0),
-    [scholarships],
+  const totalQuota = OFFICIAL_BATCH_19_TIERS.reduce(
+    (sum, tier) => sum + tier.quota,
+    0,
   );
 
   return (
@@ -259,7 +286,7 @@ export default function ScholarshipsPage() {
             Pilih Jalur Program &amp; Beasiswa
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Seluruh skema beasiswa dan jalur program tersinkron langsung dengan pengaturan Admin. Klik{" "}
+            Pilih salah satu dari tiga kategori resmi beasiswa Batch 19. Klik{" "}
             <strong>Lihat Detail</strong> untuk info lengkap jadwal, fasilitas, syarat, dan modul.
           </p>
         </div>
@@ -274,16 +301,16 @@ export default function ScholarshipsPage() {
         </p>
       )}
 
-      {/* Compact Scholarship Table (from DB) */}
+      {/* Official Batch 19 scholarship categories */}
       <section className="mb-7">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-slate-950">
-              Skema Beasiswa Aktif
+              Kategori Beasiswa Batch 19
             </h2>
-            {!isLoadingScholarships && scholarships.length > 0 && (
+            {!isLoadingScholarships && (
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
-                {scholarships.length} skema · {totalQuota} kursi
+                {OFFICIAL_BATCH_19_TIERS.length} kategori · {totalQuota} kursi
               </span>
             )}
           </div>
@@ -309,10 +336,6 @@ export default function ScholarshipsPage() {
             <Loader2 size={16} className="mr-2 animate-spin text-sky-700" />
             Memuat skema beasiswa aktif...
           </div>
-        ) : scholarships.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-500">
-            Belum ada skema beasiswa aktif yang dipublikasikan admin.
-          </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -327,65 +350,65 @@ export default function ScholarshipsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {scholarships.map((item) => {
-                  const price = Number(item.price ?? 0);
-                  const originalPrice = Number(item.original_price ?? 0);
-                  const discount = Number(item.discount ?? 0);
-
+                {publicScholarshipTiers.map((tier) => {
+                  const item = tier.scholarship;
                   return (
-                    <tr key={item.id} className="transition hover:bg-slate-50/70">
+                    <tr key={tier.type} className="transition hover:bg-slate-50/70">
                       <td className="px-4 py-2.5">
                         <span className="block font-medium text-slate-900">
-                          {item.name}
+                          {tier.name}
                         </span>
-                        {item.batch_label && (
-                          <span className="mt-0.5 inline-block rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
-                            {item.batch_label}
-                          </span>
-                        )}
+                        <span className="mt-0.5 inline-block rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
+                          Batch 19
+                        </span>
                       </td>
                       <td className="px-4 py-2.5 text-xs text-slate-600">
-                        {item.type}
+                        {tier.name}
                       </td>
                       <td className="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">
-                        {formatDateRange(item.date, item.end_date)}
+                        {formatDateRange(
+                          item?.date ?? "2026-12-29",
+                          item?.end_date ?? "2027-02-05",
+                        )}
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-bold text-sky-800">
-                            {formatRupiah(price)}
-                          </span>
-                          {discount > 0 && originalPrice > 0 && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                              -{discount}%
-                            </span>
-                          )}
-                        </div>
+                        <span className="font-bold text-sky-800">
+                          {formatRupiah(tier.price)}
+                        </span>
                       </td>
                       <td className="px-4 py-2.5 text-xs text-slate-700 whitespace-nowrap">
                         <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
-                          {item.quota ?? 0} kursi
+                          {tier.quota} kursi
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setDetailModal({ kind: "scholarship", scholarship: item })}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                          >
-                            <Eye size={13} />
-                            Lihat Detail
-                          </button>
+                          {item ? (
+                            <button
+                              type="button"
+                              onClick={() => setDetailModal({ kind: "scholarship", scholarship: item })}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                              <Eye size={13} />
+                              Lihat Detail
+                            </button>
+                          ) : (
+                            <a
+                              href={OFFICIAL_REFERENCE_URL}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                              <ExternalLink size={13} />
+                              Detail Resmi
+                            </a>
+                          )}
                           <button
                             type="button"
                             onClick={() =>
                               setRegistrationTarget({
-                                programName: item.name,
-                                batchNumber: parseBatchNumber(
-                                  item.batch_label,
-                                  activeBatch?.batch_number ?? null,
-                                ),
+                                programName: item?.name ?? tier.name,
+                                batchNumber: 19,
                               })
                             }
                             className="inline-flex items-center gap-1 rounded-md bg-sky-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-800"
@@ -657,6 +680,33 @@ function DetailModal({
     p?.end_date ?? s?.end_date ?? b?.endDate ?? scholarships[0]?.end_date ?? null;
 
   const modalItems = b ? b.items : scholarships;
+  const isBatch19 = activeBatchText.trim().toLowerCase() === "batch 19";
+  const batch19Items = scholarships.filter(
+    (item) => item.batch_label?.trim().toLowerCase() === "batch 19",
+  );
+  const tierRows = isBatch19
+    ? OFFICIAL_BATCH_19_TIERS.map((tier) => {
+        const typeLabel = tier.name.toLowerCase();
+        const item = batch19Items.find((scholarship) => {
+          const type = scholarship.type.trim().toLowerCase();
+          return type === tier.type || type === typeLabel;
+        });
+        return {
+          name: tier.name,
+          period: formatDateRange(
+            item?.date ?? "2026-12-29",
+            item?.end_date ?? "2027-02-05",
+          ),
+          quota: tier.quota,
+          price: tier.price,
+        };
+      })
+    : modalItems.map((item) => ({
+        name: item.name,
+        period: formatDateRange(item.date, item.end_date),
+        quota: item.quota ?? 0,
+        price: Number(item.price),
+      }));
   const benefits =
     p && (p.benefits?.length ?? 0) > 0
       ? p.benefits
@@ -779,7 +829,7 @@ function DetailModal({
           )}
 
           {/* Live Scholarship Tiers Table when opened from Program or Batch */}
-          {(p || b) && modalItems.length > 0 && (
+          {(p || b || (s && isBatch19)) && tierRows.length > 0 && (
             <div>
               <h3 className="mb-2 text-sm font-semibold text-slate-900">
                 Kategori Beasiswa &amp; Biaya (All-in)
@@ -795,15 +845,15 @@ function DetailModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {modalItems.map((item) => (
-                      <tr key={item.id}>
+                    {tierRows.map((item) => (
+                      <tr key={item.name}>
                         <td className="px-3 py-2 font-medium text-slate-900">{item.name}</td>
                         <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
-                          {formatDateRange(item.date, item.end_date)}
+                          {item.period}
                         </td>
-                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{item.quota ?? 0} orang</td>
+                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{item.quota} orang</td>
                         <td className="px-3 py-2 font-semibold text-sky-800 whitespace-nowrap">
-                          {formatRupiah(Number(item.price))}
+                          {formatRupiah(item.price)}
                         </td>
                       </tr>
                     ))}

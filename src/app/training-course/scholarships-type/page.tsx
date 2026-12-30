@@ -207,7 +207,7 @@ export default function ScholarshipsTypePage() {
   const [isCreating, setIsCreating] = useState(false);
   const [formError, setFormError] = useState("");
   const [activeTab, setActiveTab] = useState<"scholarships" | "programs">("scholarships");
-  const [batchFilter, setBatchFilter] = useState<string>("ALL");
+  const [batchFilter, setBatchFilter] = useState<string>("Batch 19");
 
   const fetchScholarships = useCallback(async (preferredId?: number | null) => {
     setIsLoading(true);
@@ -238,21 +238,25 @@ export default function ScholarshipsTypePage() {
     const labels = new Set<string>();
     for (const item of scholarships) {
       const label = (item.batch_label ?? "").trim();
-      if (label) labels.add(label);
+      if (label && label.toLowerCase() !== "batch 19") labels.add(label);
     }
-    return ["ALL", ...Array.from(labels).sort((a, b) => a.localeCompare(b))];
+    return ["ALL", "Batch 19", ...Array.from(labels).sort((a, b) => a.localeCompare(b))];
   }, [scholarships]);
 
   const filteredScholarships = useMemo(() => {
     if (batchFilter === "ALL") return scholarships;
     return scholarships.filter(
-      (item) => (item.batch_label ?? "").trim() === batchFilter,
+      (item) =>
+        (item.batch_label ?? "").trim().toLowerCase() === batchFilter.toLowerCase(),
     );
   }, [batchFilter, scholarships]);
 
   const selected = useMemo(
-    () => scholarships.find((item) => item.id === selectedId) ?? null,
-    [scholarships, selectedId],
+    () =>
+      filteredScholarships.find((item) => item.id === selectedId) ??
+      filteredScholarships[0] ??
+      null,
+    [filteredScholarships, selectedId],
   );
 
   useEffect(() => {
@@ -261,9 +265,17 @@ export default function ScholarshipsTypePage() {
   }, [selected]);
 
   const missingPresets = useMemo(() => {
-    const existingTypes = new Set(
-      scholarships.map((item) => toScholarshipTypeKey(item.type)),
-    );
+    const existingTypes = new Set<ScholarshipTypeKey>();
+    for (const item of scholarships) {
+      if ((item.batch_label ?? "").trim().toLowerCase() !== "batch 19") continue;
+      const normalizedType = item.type.trim().toLowerCase();
+      const knownType = SCHOLARSHIP_TYPE_OPTIONS.find(
+        (option) =>
+          option.key === normalizedType ||
+          option.label.toLowerCase() === normalizedType,
+      );
+      if (knownType) existingTypes.add(knownType.key);
+    }
     return BATCH_19_PRESETS.filter((preset) => !existingTypes.has(preset.type));
   }, [scholarships]);
 
@@ -528,7 +540,7 @@ export default function ScholarshipsTypePage() {
               : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           }`}
         >
-          Skema Beasiswa ({scholarships.length})
+          Skema Beasiswa ({filteredScholarships.length})
         </button>
         <button
           type="button"
@@ -583,28 +595,32 @@ export default function ScholarshipsTypePage() {
           <Loader2 size={18} className="mr-2 animate-spin text-sky-700" />
           Memuat data tipe beasiswa dari backend...
         </div>
-      ) : scholarships.length === 0 ? (
+      ) : filteredScholarships.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <h2 className="text-base font-semibold text-slate-900">
-            Belum ada data tipe beasiswa di backend
+            {scholarships.length === 0
+              ? "Belum ada data tipe beasiswa di backend"
+              : `Belum ada skema untuk ${batchFilter === "ALL" ? "filter ini" : batchFilter}`}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Tambahkan 3 skema resmi CBEc Batch 19 (Fully Funded, Partial Funded A, Partial Funded B) atau buat tipe baru secara manual.
+            Data batch lain tetap tersimpan. Tambahkan tiga skema resmi CBEc Batch 19 atau buat tipe baru secara manual.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={handleSyncPresets}
-              disabled={isSyncingPresets}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:opacity-60"
-            >
-              {isSyncingPresets ? (
-                <Loader2 size={15} className="animate-spin" />
-              ) : (
-                <RefreshCw size={15} />
-              )}
-              Muat Preset CBEc Batch 19
-            </button>
+            {missingPresets.length > 0 && (
+              <button
+                type="button"
+                onClick={handleSyncPresets}
+                disabled={isSyncingPresets}
+                className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:opacity-60"
+              >
+                {isSyncingPresets ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <RefreshCw size={15} />
+                )}
+                Muat Preset CBEc Batch 19
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -629,7 +645,10 @@ export default function ScholarshipsTypePage() {
                     <button
                       key={option}
                       type="button"
-                      onClick={() => setBatchFilter(option)}
+                      onClick={() => {
+                        setBatchFilter(option);
+                        setActionNotice(null);
+                      }}
                       className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                         active
                           ? "bg-sky-700 text-white"
@@ -645,7 +664,7 @@ export default function ScholarshipsTypePage() {
 
             <div className="space-y-2">
               {filteredScholarships.map((item) => {
-              const isSelected = item.id === selectedId;
+              const isSelected = item.id === selected?.id;
               const isActive = item.status === "Active";
 
               return (
