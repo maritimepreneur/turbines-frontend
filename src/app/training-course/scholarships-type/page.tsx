@@ -32,6 +32,7 @@ import {
   type ScholarshipTypeKey,
 } from "@/services/scholarshipService";
 import ProgramTracksManager from "@/components/training-course/ProgramTracksManager";
+import { useActiveTrainingBatch } from "@/hooks/useActiveTrainingBatch";
 import {
   ConfirmDeleteModal,
   SuccessModal,
@@ -133,6 +134,10 @@ function createDefaultDraft(type: ScholarshipTypeKey): ScholarshipDraft {
   };
 }
 
+function replaceBatchInName(name: string, batchLabel: string): string {
+  return name.replace(/\bBatch\s+\d+\b/gi, batchLabel);
+}
+
 function getApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string }>(error)) {
     return error.response?.data?.message || fallback;
@@ -148,10 +153,10 @@ function parseLines(text: string): string[] {
     .filter(Boolean);
 }
 
-function toDraft(scholarship: Scholarship): ScholarshipDraft {
+function toDraft(scholarship: Scholarship, batchLabel: string): ScholarshipDraft {
   return {
-    name: scholarship.name,
-    batch_label: scholarship.batch_label ?? BATCH_19,
+    name: replaceBatchInName(scholarship.name, batchLabel),
+    batch_label: batchLabel,
     date: scholarship.date ? scholarship.date.slice(0, 10) : "2026-12-29",
     end_date: scholarship.end_date ? scholarship.end_date.slice(0, 10) : "",
     type: toScholarshipTypeKey(scholarship.type),
@@ -187,29 +192,34 @@ function validateDraft(draft: ScholarshipDraft): string | null {
 }
 
 /**
- * Selects only the 3 official scholarship categories (Fully Funded, Partial Funded A,
- * Partial Funded B) so unrelated/old batch records never mix into the view.
- * Prioritizes Batch 19 and active records.
+ * Selects the 3 official scholarship categories, preferring the active batch
+ * while retaining older records as a fallback until that batch is configured.
  */
-function pickOfficialThreeScholarships(items: Scholarship[]): Scholarship[] {
+function pickOfficialThreeScholarships(
+  items: Scholarship[],
+  preferredBatchLabel: string,
+): Scholarship[] {
   const byType = new Map<ScholarshipTypeKey, Scholarship>();
 
-  const isBatch19 = (item: Scholarship) =>
-    (item.batch_label ?? "").trim().toLowerCase() === BATCH_19.toLowerCase();
+  const scoreBatch = (item: Scholarship) => {
+    const batchLabel = (item.batch_label ?? "").trim().toLowerCase();
+    if (batchLabel === preferredBatchLabel.toLowerCase()) return 10;
+    if (batchLabel === BATCH_19.toLowerCase()) return 5;
+    return 0;
+  };
 
   const scoreItem = (item: Scholarship): number => {
-    let score = 0;
-    if (isBatch19(item)) score += 10;
-    if (item.status === "Active") score += 4;
-    if ((item.quota ?? 0) > 0) score += 2;
-    return score;
+    return (
+      scoreBatch(item) * 100 +
+      (item.status === "Active" ? 4 : 0) +
+      ((item.quota ?? 0) > 0 ? 2 : 0)
+    );
   };
 
   for (const item of items) {
     const key = getScholarshipTypeKey(item.type);
     if (!key) continue;
 
-    // Strict preference: Batch 19 entries only if any exist for this type
     const existing = byType.get(key);
     if (!existing) {
       byType.set(key, item);
@@ -228,6 +238,10 @@ function pickOfficialThreeScholarships(items: Scholarship[]): Scholarship[] {
 }
 
 export default function ScholarshipsTypePage() {
+  const { activeBatch } = useActiveTrainingBatch();
+  const activeBatchLabel = activeBatch
+    ? `Batch ${activeBatch.batch_number}`
+    : BATCH_19;
   const [scholarships, setScholarships] = useState<Scholarship[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState<ScholarshipDraft | null>(null);
@@ -255,10 +269,10 @@ export default function ScholarshipsTypePage() {
   const [formError, setFormError] = useState("");
   const [activeTab, setActiveTab] = useState<"scholarships" | "programs">("scholarships");
 
-  // Always show strictly the 3 official scholarship categories (never mixed with other batches)
+  // Keep the 3 official categories and prefer records for the active training batch.
   const officialScholarships = useMemo(
-    () => pickOfficialThreeScholarships(scholarships),
-    [scholarships],
+    () => pickOfficialThreeScholarships(scholarships, activeBatchLabel),
+    [activeBatchLabel, scholarships],
   );
 
   const missingPresets = useMemo(() => {
@@ -276,7 +290,7 @@ export default function ScholarshipsTypePage() {
     try {
       const data = await getScholarships();
       const sorted = [...data].sort((a, b) => a.id - b.id);
-      const visible = pickOfficialThreeScholarships(sorted);
+      const visible = pickOfficialThreeScholarships(sorted, activeBatchLabel);
       setScholarships(sorted);
       setSelectedId((prev) => {
         const target = preferredId ?? prev;
@@ -290,7 +304,7 @@ export default function ScholarshipsTypePage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [activeBatchLabel]);
 
   useEffect(() => {
     void fetchScholarships();
@@ -305,9 +319,9 @@ export default function ScholarshipsTypePage() {
   );
 
   useEffect(() => {
-    setEditDraft(selected ? toDraft(selected) : null);
+    setEditDraft(selected ? toDraft(selected, activeBatchLabel) : null);
     setConfirmDelete(false);
-  }, [selected]);
+  }, [activeBatchLabel, selected]);
 
   const editPreviewPrice = useMemo(() => {
     if (!editDraft) return 0;
@@ -335,7 +349,12 @@ export default function ScholarshipsTypePage() {
   const openAddModal = () => {
     const nextMissing = missingPresets[0]?.type ?? "fully";
     setFormError("");
-    setNewDraft(createDefaultDraft(nextMissing));
+    const draft = createDefaultDraft(nextMissing);
+    setNewDraft({
+      ...draft,
+      batch_label: activeBatchLabel,
+      name: replaceBatchInName(draft.name, activeBatchLabel),
+    });
     setIsAddModalOpen(true);
   };
 
@@ -354,7 +373,7 @@ export default function ScholarshipsTypePage() {
     try {
       const updated = await updateScholarship(selected.id, {
         name: editDraft.name.trim(),
-        batch_label: editDraft.batch_label.trim() || BATCH_19,
+        batch_label: editDraft.batch_label.trim() || activeBatchLabel,
         date: editDraft.date,
         end_date: editDraft.end_date || null,
         type: editDraft.type,
@@ -419,7 +438,7 @@ export default function ScholarshipsTypePage() {
     try {
       await deleteScholarship(selected.id);
       const remaining = scholarships.filter((item) => item.id !== selected.id);
-      const nextVisible = pickOfficialThreeScholarships(remaining);
+      const nextVisible = pickOfficialThreeScholarships(remaining, activeBatchLabel);
       setScholarships(remaining);
       setSelectedId(nextVisible[0]?.id ?? null);
       const deletedName = selected.name;
@@ -452,7 +471,7 @@ export default function ScholarshipsTypePage() {
     try {
       const created = await createScholarship({
         name: newDraft.name.trim(),
-        batch_label: newDraft.batch_label.trim() || BATCH_19,
+        batch_label: newDraft.batch_label.trim() || activeBatchLabel,
         date: newDraft.date,
         end_date: newDraft.end_date || null,
         type: newDraft.type,
@@ -486,7 +505,11 @@ export default function ScholarshipsTypePage() {
     try {
       const createdList: Scholarship[] = [];
       for (const preset of missingPresets) {
-        const created = await createScholarship(preset);
+        const created = await createScholarship({
+          ...preset,
+          name: replaceBatchInName(preset.name, activeBatchLabel),
+          batch_label: activeBatchLabel,
+        });
         createdList.push(created);
       }
       setScholarships((current) => [...current, ...createdList]);
@@ -494,7 +517,7 @@ export default function ScholarshipsTypePage() {
       setActionNotice(null);
       setSuccessPopup({
         title: "Preset berhasil ditambahkan",
-        description: `${createdList.length} skema resmi CBEc Batch 19 berhasil disimpan ke database.`,
+        description: `${createdList.length} skema resmi CBEc ${activeBatchLabel} berhasil disimpan ke database.`,
       });
     } catch (error: unknown) {
       setActionNotice({
@@ -701,7 +724,7 @@ export default function ScholarshipsTypePage() {
                         <span className="flex w-full items-start justify-between gap-2">
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-semibold text-slate-900">
-                              {item.name}
+                              {replaceBatchInName(item.name, activeBatchLabel)}
                             </span>
                             <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
                               {typeLabel} · {formatDateRange(item.date, item.end_date)}
@@ -738,7 +761,7 @@ export default function ScholarshipsTypePage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="break-words text-base font-semibold text-slate-950 sm:text-lg">
-                          {selected.name}
+                          {replaceBatchInName(selected.name, activeBatchLabel)}
                         </h2>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
@@ -1042,7 +1065,7 @@ export default function ScholarshipsTypePage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setEditDraft(toDraft(selected));
+                          setEditDraft(toDraft(selected, activeBatchLabel));
                           setActionNotice(null);
                         }}
                         className="w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:w-auto sm:py-2"
@@ -1175,7 +1198,12 @@ export default function ScholarshipsTypePage() {
                         value={newDraft.type}
                         onChange={(event) => {
                           const nextType = event.target.value as ScholarshipTypeKey;
-                          setNewDraft(createDefaultDraft(nextType));
+                          const draft = createDefaultDraft(nextType);
+                          setNewDraft({
+                            ...draft,
+                            batch_label: activeBatchLabel,
+                            name: replaceBatchInName(draft.name, activeBatchLabel),
+                          });
                         }}
                         className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                       >

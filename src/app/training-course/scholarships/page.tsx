@@ -129,6 +129,31 @@ function parseBatchNumber(
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+function getOfficialTierScholarship(
+  items: Scholarship[],
+  type: string,
+  preferredBatchLabel: string,
+): Scholarship | null {
+  const matchingType = items.filter(
+    (item) => getScholarshipTypeKey(item.type) === type,
+  );
+  const preferred = matchingType.find(
+    (item) =>
+      item.batch_label?.trim().toLowerCase() === preferredBatchLabel.toLowerCase(),
+  );
+  return (
+    preferred ??
+    matchingType.find(
+      (item) => item.batch_label?.trim().toLowerCase() === "batch 19",
+    ) ??
+    null
+  );
+}
+
+function replaceBatchLabel(name: string, batchLabel: string): string {
+  return name.replace(/\bBatch\s+\d+\b/gi, batchLabel);
+}
+
 export default function ScholarshipsPage() {
   const [registrationTarget, setRegistrationTarget] = useState<{
     programName: string;
@@ -190,25 +215,42 @@ export default function ScholarshipsPage() {
     };
   }, [loadData]);
 
-  const batch19Scholarships = useMemo(
-    () =>
-      scholarships.filter(
-        (item) => item.batch_label?.trim().toLowerCase() === "batch 19",
-      ),
-    [scholarships],
-  );
+  const displayBatchLabel = activeBatch
+    ? `Batch ${activeBatch.batch_number}`
+    : scholarships.find(
+          (item) => item.batch_label?.trim().toLowerCase() === "batch 19",
+        )?.batch_label ?? "Batch 19";
 
   const publicScholarshipTiers = useMemo(
     () =>
       OFFICIAL_BATCH_19_TIERS.map((tier) => ({
         ...tier,
-        scholarship:
-          batch19Scholarships.find((item) => {
-            const key = getScholarshipTypeKey(item.type);
-            return key === tier.type;
-          }) ?? null,
+        scholarship: (() => {
+          const item = getOfficialTierScholarship(
+            scholarships,
+            tier.type,
+            displayBatchLabel,
+          );
+          return item
+            ? {
+                ...item,
+                name: replaceBatchLabel(item.name, displayBatchLabel),
+                batch_label: displayBatchLabel,
+              }
+            : null;
+        })(),
       })),
-    [batch19Scholarships],
+    [displayBatchLabel, scholarships],
+  );
+
+  const officialScholarshipIds = useMemo(
+    () =>
+      new Set(
+        publicScholarshipTiers
+          .map((tier) => tier.scholarship?.id)
+          .filter((id): id is number => id !== undefined),
+      ),
+    [publicScholarshipTiers],
   );
 
   const dynamicBatches = useMemo<DynamicBatchGroup[]>(() => {
@@ -220,6 +262,7 @@ export default function ScholarshipsPage() {
 
     const map = new Map<string, Scholarship[]>();
     for (const item of scholarships) {
+      if (officialScholarshipIds.has(item.id)) continue;
       const raw = (item.batch_label ?? "").trim();
       if (!raw) continue;
       const lower = raw.toLowerCase();
@@ -259,16 +302,11 @@ export default function ScholarshipsPage() {
         const numB = parseBatchNumber(b.label, 9999) ?? 9999;
         return numA - numB || a.label.localeCompare(b.label);
       });
-  }, [programs, scholarships]);
-
-  const displayBatchLabel = useMemo(() => {
-    const dbBatch = batch19Scholarships[0]?.batch_label;
-    if (dbBatch) return dbBatch;
-    return "Batch 19";
-  }, [batch19Scholarships]);
+  }, [officialScholarshipIds, programs, scholarships]);
 
   const headerReferenceUrl =
-    batch19Scholarships.find((item) => item.reference_url)?.reference_url ||
+    publicScholarshipTiers.find((tier) => tier.scholarship?.reference_url)?.scholarship
+      ?.reference_url ||
     OFFICIAL_REFERENCE_URL;
 
   const totalQuota = OFFICIAL_BATCH_19_TIERS.reduce(
@@ -288,7 +326,7 @@ export default function ScholarshipsPage() {
             Beasiswa International Blue Economist Certification Training Course
           </h1>
           <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">
-            Pilih salah satu dari tiga kategori resmi beasiswa Batch 19. Klik{" "}
+            Pilih salah satu dari tiga kategori resmi beasiswa {displayBatchLabel}. Klik{" "}
             <strong>Lihat Detail</strong> untuk info lengkap jadwal, fasilitas, syarat, dan modul.
           </p>
         </div>
@@ -303,12 +341,12 @@ export default function ScholarshipsPage() {
         </p>
       )}
 
-      {/* Official Batch 19 scholarship categories */}
+      {/* Official scholarship categories for the active batch */}
       <section className="mb-7">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-slate-950">
-              Kategori Beasiswa Batch 19
+              Kategori Beasiswa {displayBatchLabel}
             </h2>
             {!isLoadingScholarships && (
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
@@ -402,7 +440,9 @@ export default function ScholarshipsPage() {
                         onClick={() =>
                           setRegistrationTarget({
                             programName: item?.name ?? tier.name,
-                            batchNumber: 19,
+                            batchNumber:
+                              activeBatch?.batch_number ??
+                              parseBatchNumber(displayBatchLabel, 19),
                           })
                         }
                         className="inline-flex h-10 items-center justify-center gap-1 rounded-lg bg-sky-700 px-3 text-xs font-semibold text-white transition hover:bg-sky-800"
@@ -442,7 +482,7 @@ export default function ScholarshipsPage() {
                             {tier.name}
                           </span>
                           <span className="mt-0.5 inline-block rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
-                            Batch 19
+                            {displayBatchLabel}
                           </span>
                         </td>
                         <td className="px-4 py-2.5 text-xs text-slate-600">
@@ -491,7 +531,9 @@ export default function ScholarshipsPage() {
                               onClick={() =>
                                 setRegistrationTarget({
                                   programName: item?.name ?? tier.name,
-                                  batchNumber: 19,
+                                  batchNumber:
+                                    activeBatch?.batch_number ??
+                                    parseBatchNumber(displayBatchLabel, 19),
                                 })
                               }
                               className="inline-flex items-center gap-1 rounded-md bg-sky-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-800"
@@ -757,22 +799,22 @@ function DetailModal({
 
   const firstBatchItem = b?.items[0] ?? null;
   const activeBatchText =
-    p?.batch_label || s?.batch_label || b?.label || batchLabel || "Batch Terbaru";
+    p?.batch_label || b?.label || s?.batch_label || batchLabel || "Batch Terbaru";
   const programStartDate =
     p?.start_date ?? s?.date ?? b?.startDate ?? scholarships[0]?.date ?? null;
   const programEndDate =
     p?.end_date ?? s?.end_date ?? b?.endDate ?? scholarships[0]?.end_date ?? null;
 
   const modalItems = b ? b.items : scholarships;
-  const isBatch19 = activeBatchText.trim().toLowerCase() === "batch 19";
-  const batch19Items = scholarships.filter(
-    (item) => item.batch_label?.trim().toLowerCase() === "batch 19",
-  );
-  const tierRows = isBatch19
+  const isOfficialScholarship =
+    isScholarship && getScholarshipTypeKey(s?.type ?? "") !== null;
+  const tierRows = isOfficialScholarship
     ? OFFICIAL_BATCH_19_TIERS.map((tier) => {
-        const item = batch19Items.find((scholarship) => {
-          return getScholarshipTypeKey(scholarship.type) === tier.type;
-        });
+        const item = getOfficialTierScholarship(
+          scholarships,
+          tier.type,
+          activeBatchText,
+        );
         return {
           name: tier.name,
           period: formatDateRange(
@@ -804,7 +846,9 @@ function DetailModal({
         ? s.eligibility
         : firstBatchItem && (firstBatchItem.eligibility?.length ?? 0) > 0
           ? firstBatchItem.eligibility
-          : OFFICIAL_ELIGIBILITY;
+          : OFFICIAL_ELIGIBILITY.map((item) =>
+              replaceBatchLabel(item, activeBatchText),
+            );
   const modules =
     p && (p.modules?.length ?? 0) > 0 ? p.modules : FOUNDATION_MODULES;
   const selectionTimeline =
@@ -814,7 +858,10 @@ function DetailModal({
   const trainingTimeline =
     p && (p.training_timeline?.length ?? 0) > 0
       ? p.training_timeline
-      : TRAINING_TIMELINE;
+      : TRAINING_TIMELINE.map((item) => ({
+          ...item,
+          label: replaceBatchLabel(item.label, activeBatchText),
+        }));
   const refUrl =
     p?.reference_url || s?.reference_url || b?.referenceUrl || OFFICIAL_REFERENCE_URL;
   const isCustomBatch = activeBatchText.trim().toLowerCase() !== "batch 19";
@@ -911,7 +958,7 @@ function DetailModal({
           )}
 
           {/* Live Scholarship Tiers Table when opened from Program or Batch */}
-          {(p || b || (s && isBatch19)) && tierRows.length > 0 && (
+          {(p || b || isOfficialScholarship) && tierRows.length > 0 && (
             <div>
               <h3 className="mb-2 text-sm font-semibold text-slate-900">
                 Kategori Beasiswa &amp; Biaya (All-in)
@@ -1019,7 +1066,7 @@ function DetailModal({
           <div className="space-y-2">
             {isCustomBatch && !(p && p.selection_timeline.length > 0) && (
               <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-                Rincian tanggal di bawah adalah template jadwal referensi <strong>Batch 19</strong>. Untuk <strong>{activeBatchText}</strong>, acuan periode utama mengikuti tanggal mulai &amp; akhir dari Admin di atas.
+                Rincian tanggal di bawah adalah template jadwal referensi. Untuk <strong>{activeBatchText}</strong>, acuan periode utama mengikuti tanggal mulai &amp; akhir dari Admin di atas.
               </p>
             )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
