@@ -119,8 +119,8 @@ type ScholarshipDraft = {
 function createDefaultDraft(type: ScholarshipTypeKey): ScholarshipDraft {
   const preset = BATCH_19_PRESETS.find((item) => item.type === type) ?? BATCH_19_PRESETS[0];
   return {
-    name: replaceBatchInName(preset.name, BATCH_19),
-    batch_label: BATCH_19,
+    name: preset.name,
+    batch_label: preset.batch_label ?? BATCH_19,
     date: preset.date,
     end_date: preset.end_date ?? "",
     type: preset.type,
@@ -1198,7 +1198,12 @@ export default function ScholarshipsTypePage() {
                         value={newDraft.type}
                         onChange={(event) => {
                           const nextType = event.target.value as ScholarshipTypeKey;
-                          setNewDraft(createDefaultDraft(nextType));
+                          const draft = createDefaultDraft(nextType);
+                          setNewDraft({
+                            ...draft,
+                            batch_label: activeBatchLabel,
+                            name: replaceBatchInName(draft.name, activeBatchLabel),
+                          });
                         }}
                         className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
                       >

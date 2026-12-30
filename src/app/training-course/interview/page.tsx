@@ -156,7 +156,7 @@ export default function InterviewPage() {
         return loaded.find((batch) => batch.is_active)?.batch_number ?? "All Batches";
       });
     } catch (error) {
-      console.error("Error loading training batches:", error);
+      console.warn("Unable to load training batches:", error);
       setBatchError(getErrorMessage(error, "Gagal memuat daftar batch."));
     }
   }, []);

@@ -33,18 +33,13 @@ import ApplicantCvPreview from "@/components/training-course/ApplicantCvPreview"
 import ScholarshipApplicantDashboard from "@/components/training-course/ScholarshipApplicantDashboard";
 import { useAuth } from "@/contexts/AuthContext";
 
-type Program =
-  | "Foundation"
-  | "Specialization"
-  | "Executive";
-
 type Applicant = {
   id: number;
   batch: number;
   initials: string;
   name: string;
   contact: string;
-  program: Program | "Other";
+  program: string;
   institution: string;
   major: string;
   interviewDateTime: string | null;
@@ -67,13 +62,15 @@ const actionOptions = [
 
 type PipelineStatus = (typeof actionOptions)[number]["value"];
 
-function normalizeProgram(value: string): Program | "Other" {
-  const normalized = value.trim().toLowerCase();
-  if (normalized.includes("foundation") && normalized.includes("spec")) return "Other";
+function normalizeProgram(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "Belum ditentukan";
+  const normalized = trimmed.toLowerCase();
+  if (normalized.includes("foundation") && normalized.includes("spec")) return trimmed;
   if (normalized.includes("foundation")) return "Foundation";
   if (normalized.includes("specialization")) return "Specialization";
   if (normalized.includes("executive")) return "Executive";
-  return "Other";
+  return trimmed;
 }
 
 function normalizeStage(status: string, selectionStatus?: string | null): Applicant["stage"] {
@@ -253,10 +250,12 @@ function TrainingCourseAdminDashboard() {
         );
       });
     } catch (error) {
-      console.error("Error fetching training batches:", error);
+      console.warn("Unable to fetch training batches:", error);
       const message = axios.isAxiosError<{ message?: string }>(error)
         ? error.response?.data?.message ||
-          `Gagal memuat daftar batch${error.response?.status ? ` (${error.response.status})` : ""}.`
+          (error.response?.status === 404 || error.message === "Network Error"
+            ? "Endpoint /api/training-batches belum tersedia di backend saat ini."
+            : `Gagal memuat daftar batch${error.response?.status ? ` (${error.response.status})` : ""}.`)
         : error instanceof Error
           ? error.message
           : "Gagal memuat daftar batch.";
@@ -428,7 +427,7 @@ function TrainingCourseAdminDashboard() {
           institution: applicant.institution || "-",
           major: applicant.major || "-",
           program: applicant.program,
-          scholarship: "Belum ditentukan",
+          scholarship: applicant.profile.pendaftaran?.trim() || "Belum ditentukan",
           batch: applicant.batch,
         })),
     [applicants],

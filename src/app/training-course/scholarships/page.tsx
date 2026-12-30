@@ -138,7 +138,8 @@ function getOfficialTierScholarship(
     (item) => getScholarshipTypeKey(item.type) === type,
   );
   const preferred = matchingType.find(
-    (item) => item.batch_label?.trim().toLowerCase() === preferredBatchLabel.toLowerCase(),
+    (item) =>
+      item.batch_label?.trim().toLowerCase() === preferredBatchLabel.toLowerCase(),
   );
   return (
     preferred ??
@@ -359,7 +360,7 @@ export default function ScholarshipsPage() {
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:underline"
           >
-            Sumber resmi beasiswa
+            {displayBatchLabel ? `Sumber resmi ${displayBatchLabel}` : "Sumber resmi"}
             <ExternalLink size={12} />
           </a>
         </div>
@@ -863,8 +864,7 @@ function DetailModal({
         }));
   const refUrl =
     p?.reference_url || s?.reference_url || b?.referenceUrl || OFFICIAL_REFERENCE_URL;
-  const isCustomBatch =
-    activeBatchText.trim().toLowerCase() !== "batch 19";
+  const isCustomBatch = activeBatchText.trim().toLowerCase() !== "batch 19";
 
   return (
     <div
