@@ -1,12 +1,27 @@
 import axiosInstance from "@/lib/axios";
 
+<<<<<<< HEAD
 export type ScholarshipTypeKey = "fully" | "partial_a" | "partial_b";
 export type ScholarshipCategoryKey = "individual" | "corporate" | "student" | "retired";
+=======
+export type ScholarshipStatus = "Active" | "Deactive";
+
+export type ScholarshipMeta = {
+  created_at: string | null;
+  updated_at: string | null;
+  created_by: number | null;
+  updated_by: number | null;
+};
+>>>>>>> origin/production
 
 export type Scholarship = {
   id: number;
   name: string;
+<<<<<<< HEAD
   status: "Active" | "Deactive";
+=======
+  status: ScholarshipStatus;
+>>>>>>> origin/production
   date: string;
   end_date: string | null;
   batch_label: string | null;
@@ -20,6 +35,7 @@ export type Scholarship = {
   benefits: string[];
   eligibility: string[];
   reference_url: string | null;
+<<<<<<< HEAD
 };
 
 export type CreateScholarshipPayload = {
@@ -27,10 +43,24 @@ export type CreateScholarshipPayload = {
   date: string;
   end_date: string | null;
   batch_label: string;
+=======
+  meta?: ScholarshipMeta;
+};
+
+export type ScholarshipTypeKey = "fully" | "partial_a" | "partial_b";
+export type ScholarshipCategoryKey = "individual" | "corporate" | "student" | "retired";
+
+export type CreateScholarshipPayload = {
+  name: string;
+  date: string;
+  end_date?: string | null;
+  batch_label?: string | null;
+>>>>>>> origin/production
   type: ScholarshipTypeKey;
   category: ScholarshipCategoryKey;
   original_price: number;
   discount: number;
+<<<<<<< HEAD
   quota: number;
   benefits: string[];
   eligibility: string[];
@@ -39,6 +69,28 @@ export type CreateScholarshipPayload = {
 
 export type UpdateScholarshipPayload = Partial<CreateScholarshipPayload> & {
   status?: "ACTIVE" | "DEACTIVE";
+=======
+  quota?: number;
+  benefits?: string[];
+  eligibility?: string[];
+  reference_url?: string | null;
+};
+
+export type UpdateScholarshipPayload = {
+  name?: string;
+  date?: string;
+  end_date?: string | null;
+  batch_label?: string | null;
+  status?: "ACTIVE" | "DEACTIVE";
+  type?: ScholarshipTypeKey | string;
+  category?: ScholarshipCategoryKey | string;
+  original_price?: number;
+  discount?: number;
+  quota?: number;
+  benefits?: string[];
+  eligibility?: string[];
+  reference_url?: string | null;
+>>>>>>> origin/production
 };
 
 export const SCHOLARSHIP_TYPE_OPTIONS: Array<{
@@ -60,6 +112,7 @@ export const SCHOLARSHIP_CATEGORY_OPTIONS: Array<{
   { key: "retired", label: "Retired Member" },
 ];
 
+<<<<<<< HEAD
 export function getScholarshipTypeKey(value: string): ScholarshipTypeKey | null {
   const normalized = value.trim().toLowerCase();
   return (
@@ -72,10 +125,18 @@ export function getScholarshipTypeKey(value: string): ScholarshipTypeKey | null 
 
 export function toScholarshipTypeKey(value: string): ScholarshipTypeKey {
   return getScholarshipTypeKey(value) ?? "partial_a";
+=======
+export function toScholarshipTypeKey(value: string): ScholarshipTypeKey {
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "fully" || normalized.includes("fully")) return "fully";
+  if (normalized === "partial_b" || normalized.includes("partial funded b")) return "partial_b";
+  return "partial_a";
+>>>>>>> origin/production
 }
 
 export function toScholarshipCategoryKey(value: string): ScholarshipCategoryKey {
   const normalized = value.trim().toLowerCase();
+<<<<<<< HEAD
   return (
     SCHOLARSHIP_CATEGORY_OPTIONS.find(
       (option) =>
@@ -88,6 +149,12 @@ export function calculateDiscountedPrice(originalPrice: number, discount: number
   const safeOriginal = Number.isFinite(originalPrice) && originalPrice > 0 ? originalPrice : 0;
   const safeDiscount = Number.isFinite(discount) ? Math.min(100, Math.max(0, discount)) : 0;
   return Math.max(0, Math.round(safeOriginal - (safeOriginal * safeDiscount) / 100));
+=======
+  if (normalized === "corporate" || normalized.includes("corporate")) return "corporate";
+  if (normalized === "student" || normalized.includes("student")) return "student";
+  if (normalized === "retired" || normalized.includes("retired")) return "retired";
+  return "individual";
+>>>>>>> origin/production
 }
 
 export function formatRupiah(amount: number): string {
@@ -111,7 +178,19 @@ export function formatDateRange(
   endDate: string | null | undefined,
 ): string {
   const start = formatShortDate(startDate);
+<<<<<<< HEAD
   return endDate ? `${start} - ${formatShortDate(endDate)}` : start;
+=======
+  if (!endDate) return start;
+  const end = formatShortDate(endDate);
+  return `${start} - ${end}`;
+}
+
+export function calculateDiscountedPrice(originalPrice: number, discount: number): number {
+  const safeOriginal = Number.isFinite(originalPrice) && originalPrice > 0 ? originalPrice : 0;
+  const safeDiscount = Number.isFinite(discount) ? Math.min(100, Math.max(0, discount)) : 0;
+  return Math.max(0, Math.round(safeOriginal - (safeOriginal * safeDiscount) / 100));
+>>>>>>> origin/production
 }
 
 export async function getScholarships(): Promise<Scholarship[]> {
@@ -126,9 +205,13 @@ export async function getScholarships(): Promise<Scholarship[]> {
   throw new Error("Respons daftar beasiswa tidak sesuai format.");
 }
 
+<<<<<<< HEAD
 export async function createScholarship(
   payload: CreateScholarshipPayload,
 ): Promise<Scholarship> {
+=======
+export async function createScholarship(payload: CreateScholarshipPayload): Promise<Scholarship> {
+>>>>>>> origin/production
   const response = await axiosInstance.post<{ data: Scholarship }>(
     "/api/scholarships/create",
     payload,
