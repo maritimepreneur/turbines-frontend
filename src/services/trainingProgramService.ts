@@ -1,3 +1,4 @@
+import axios from "axios";
 import axiosInstance from "@/lib/axios";
 
 export type TimelineItem = {
@@ -53,8 +54,18 @@ export function getProgramBadgeClass(color: string | null | undefined): string {
 }
 
 export async function getTrainingPrograms(): Promise<TrainingProgram[]> {
-  const response = await axiosInstance.get<{ data: TrainingProgram[] }>("/api/training-programs/");
-  return Array.isArray(response.data?.data) ? response.data.data : [];
+  try {
+    const response = await axiosInstance.get<{ data: TrainingProgram[] }>("/api/training-programs/");
+    return Array.isArray(response.data?.data) ? response.data.data : [];
+  } catch (error) {
+    if (
+      axios.isAxiosError(error) &&
+      (error.response?.status === 404 || error.message === "Network Error")
+    ) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 export async function createTrainingProgram(
