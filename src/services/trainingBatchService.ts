@@ -1,3 +1,4 @@
+import axios from "axios";
 import axiosInstance from "@/lib/axios";
 
 export type TrainingBatch = {
@@ -17,16 +18,26 @@ function isTrainingBatch(value: unknown): value is TrainingBatch {
 }
 
 export async function getTrainingBatches(): Promise<TrainingBatch[]> {
-  const response = await axiosInstance.get<unknown>("/api/training-batches/");
-  const payload = response.data as { data?: unknown } | null;
-  if (!payload || !Array.isArray(payload.data)) {
-    throw new Error("Respons daftar batch tidak sesuai format.");
+  try {
+    const response = await axiosInstance.get<unknown>("/api/training-batches/");
+    const payload = response.data as { data?: unknown } | null;
+    if (!payload || !Array.isArray(payload.data)) {
+      throw new Error("Respons daftar batch tidak sesuai format.");
+    }
+    const batches = payload.data.filter(isTrainingBatch);
+    if (batches.length !== payload.data.length) {
+      throw new Error("Respons daftar batch tidak sesuai format.");
+    }
+    return batches;
+  } catch (error) {
+    if (
+      axios.isAxiosError(error) &&
+      (error.response?.status === 404 || error.message === "Network Error")
+    ) {
+      return [];
+    }
+    throw error;
   }
-  const batches = payload.data.filter(isTrainingBatch);
-  if (batches.length !== payload.data.length) {
-    throw new Error("Respons daftar batch tidak sesuai format.");
-  }
-  return batches;
 }
 
 export async function createTrainingBatch(): Promise<TrainingBatch> {

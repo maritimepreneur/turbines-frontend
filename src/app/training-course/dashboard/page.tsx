@@ -250,10 +250,12 @@ function TrainingCourseAdminDashboard() {
         );
       });
     } catch (error) {
-      console.error("Error fetching training batches:", error);
+      console.warn("Unable to fetch training batches:", error);
       const message = axios.isAxiosError<{ message?: string }>(error)
         ? error.response?.data?.message ||
-          `Gagal memuat daftar batch${error.response?.status ? ` (${error.response.status})` : ""}.`
+          (error.response?.status === 404 || error.message === "Network Error"
+            ? "Endpoint /api/training-batches belum tersedia di backend saat ini."
+            : `Gagal memuat daftar batch${error.response?.status ? ` (${error.response.status})` : ""}.`)
         : error instanceof Error
           ? error.message
           : "Gagal memuat daftar batch.";

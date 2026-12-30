@@ -1,105 +1,16 @@
 "use client";
 
-<<<<<<< HEAD
-import { useState } from "react";
-=======
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
->>>>>>> origin/production
 import {
   Award,
   CalendarDays,
   CheckCircle2,
   ExternalLink,
-<<<<<<< HEAD
-=======
   Eye,
->>>>>>> origin/production
   GraduationCap,
   Loader2,
   LogIn,
-<<<<<<< HEAD
-  Users,
-} from "lucide-react";
-import ScholarshipRegistrationModal from "@/components/training-course/ScholarshipRegistrationModal";
-
-const OFFICIAL_REFERENCE_URL = "https://maritimmuda.id/beasiswa-cbec19";
-const OFFICIAL_FORM_URL =
-  "https://docs.google.com/forms/d/1fSnLGvWv33ocqzV8aOe-1eSkWee9p4QFENX8EvPBHfs/viewform?edit_requested=true";
-
-const scholarships = [
-  {
-    name: "Fully Funded",
-    recipients: 15,
-    fee: "GRATIS",
-    icon: Award,
-    accent: "emerald",
-  },
-  {
-    name: "Partial Funded A",
-    recipients: 10,
-    fee: "Rp 1.299.900",
-    icon: GraduationCap,
-    accent: "sky",
-  },
-  {
-    name: "Partial Funded B",
-    recipients: 5,
-    fee: "Rp 1.799.900",
-    icon: Award,
-    accent: "indigo",
-  },
-] as const;
-
-const scholarshipCardStyles = {
-  emerald: {
-    icon: "bg-emerald-100 text-emerald-800",
-    border: "border-emerald-200 hover:border-emerald-300",
-    button: "bg-emerald-700 hover:bg-emerald-800",
-  },
-  sky: {
-    icon: "bg-sky-100 text-sky-800",
-    border: "border-sky-200 hover:border-sky-300",
-    button: "bg-sky-700 hover:bg-sky-800",
-  },
-  indigo: {
-    icon: "bg-indigo-100 text-indigo-800",
-    border: "border-indigo-200 hover:border-indigo-300",
-    button: "bg-indigo-700 hover:bg-indigo-800",
-  },
-} as const;
-
-const BENEFITS = [
-  "Pelatihan International Blue Economist Certification Training Course - Foundation Level bersertifikat senilai USD 199, online pada 29 Desember 2026 di Indonesia Blue Economy Center, Jakarta.",
-  "Ujian sertifikasi internasional sebagai Certified Blue Economist (CBEc) - Foundation Level oleh The Blue Economist International Association secara hibrid, senilai USD 200.",
-  "Keanggotaan The Blue Economist International Association senilai USD 70–100 untuk tahun pertama, mulai 1 Februari 2027.",
-  "Studi lapangan ekonomi biru di Jakarta selama 2 hari 1 malam pada Januari 2027, meliputi kawasan ekowisata mangrove, destinasi wisata bahari, instansi pemerintah, industri perikanan, pelabuhan, laboratorium pengujian dan sertifikasi produk kelautan dan perikanan, serta organisasi terkait ekonomi biru.",
-];
-
-const ELIGIBILITY = [
-  "WNI berusia 18–40 tahun.",
-  "Membuat e-KTA Maritim Muda Nusantara secara gratis (diprioritaskan).",
-  "Repost dan mention 3 teman pada unggahan beasiswa Batch 19 di Instagram @maritimmuda.id.",
-  "Mengisi formulir pendaftaran dan mengikuti seluruh rangkaian seleksi beasiswa.",
-];
-
-const SELECTION_TIMELINE = [
-  { label: "Pendaftaran Beasiswa", date: "8–14 Desember 2026" },
-  { label: "Seleksi Berkas dan Esai", date: "13–16 Desember 2026" },
-  { label: "Pengumuman Lolos Wawancara", date: "17 Desember 2026" },
-  { label: "Wawancara", date: "19–21 Desember 2026" },
-  { label: "Pengumuman Penerima Beasiswa", date: "22 Desember 2026" },
-];
-
-const TRAINING_TIMELINE = [
-  { label: "Pendaftaran Pelatihan Batch 19", date: "22–28 Desember 2026" },
-  { label: "CBEc Training Course - Foundation Level", date: "29 Desember 2026" },
-  { label: "CBEc Certification Exam - Foundation Level", date: "30 Desember 2026–10 Januari 2027" },
-  { label: "Studi Lapangan", date: "19–20 Januari 2027" },
-  { label: "Penerbitan Sertifikat Pelatihan & Kompetensi CBEc - Foundation Level", date: "21 Januari 2027" },
-  { label: "CBEc Training Course & Exam - Specialization Level", date: "22–31 Januari 2027" },
-  { label: "Penerbitan Sertifikat Pelatihan & Kompetensi CBEc - Specialization Level", date: "5 Februari 2027" },
-=======
   Sparkles,
   Wrench,
   X,
@@ -109,6 +20,7 @@ import {
   formatDateRange,
   formatRupiah,
   formatShortDate,
+  getScholarshipTypeKey,
   getScholarships,
   type Scholarship,
 } from "@/services/scholarshipService";
@@ -136,7 +48,6 @@ const OFFICIAL_ELIGIBILITY = [
   "Melakukan klik repost dan mention 3 orang teman pada kolom komentar postingan Beasiswa International Blue Economist Certification Training Course - Batch 19 di Instagram feed akun @maritimmuda.id.",
   "Mengisi formulir pendaftaran online.",
   "Mengikuti seluruh rangkaian proses seleksi beasiswa.",
->>>>>>> origin/production
 ];
 
 const FOUNDATION_MODULES = [
@@ -145,12 +56,6 @@ const FOUNDATION_MODULES = [
   "Blue Ecosystem and Resources Valuation",
 ];
 
-<<<<<<< HEAD
-type TimelineEntry = { label: string; date: string };
-
-export default function ScholarshipsPage() {
-  const [selectedScholarship, setSelectedScholarship] = useState<string | null>(null);
-=======
 const SELECTION_TIMELINE: TimelineItem[] = [
   { label: "Pendaftaran Beasiswa", date: "8 - 14 Desember 2026" },
   { label: "Seleksi Berkas dan Esai", date: "13 - 16 Desember 2026" },
@@ -173,7 +78,7 @@ const OFFICIAL_BATCH_19_TIERS = [
   { type: "fully", name: "Fully Funded", quota: 15, price: 0 },
   { type: "partial_a", name: "Partial Funded A", quota: 10, price: 1_299_900 },
   { type: "partial_b", name: "Partial Funded B", quota: 5, price: 1_799_900 },
-];
+] as const;
 
 type DynamicBatchGroup = {
   label: string;
@@ -242,7 +147,7 @@ export default function ScholarshipsPage() {
     if (showSpinner) setIsLoadingScholarships(true);
     try {
       const [batches, items, programRows] = await Promise.all([
-        getTrainingBatches(),
+        getTrainingBatches().catch(() => [] as TrainingBatch[]),
         getScholarships(),
         getTrainingPrograms().catch(() => [] as TrainingProgram[]),
       ]);
@@ -264,7 +169,6 @@ export default function ScholarshipsPage() {
       setIsLoadingScholarships(false);
     }
   }, []);
->>>>>>> origin/production
 
   useEffect(() => {
     void loadData(true);
@@ -300,8 +204,8 @@ export default function ScholarshipsPage() {
         ...tier,
         scholarship:
           batch19Scholarships.find((item) => {
-            const type = item.type.trim().toLowerCase();
-            return type === tier.type || type === tier.name.toLowerCase();
+            const key = getScholarshipTypeKey(item.type);
+            return key === tier.type;
           }) ?? null,
       })),
     [batch19Scholarships],
@@ -373,187 +277,17 @@ export default function ScholarshipsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f5f8fe] text-slate-900">
-<<<<<<< HEAD
-      <header className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="max-w-3xl">
-          <p className="text-sm text-slate-500">
-            Training Course / <span className="font-medium text-slate-700">Beasiswa</span>
-=======
+    <div className="min-h-screen w-full max-w-full bg-[#f5f8fe] text-slate-900">
       <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs text-slate-500 sm:text-sm">
-            Training Course / <span className="font-medium text-slate-700">Scholarships</span>
->>>>>>> origin/production
+            Training Course /{" "}
+            <span className="font-medium text-slate-700">Scholarships</span>
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl lg:text-3xl">
             Beasiswa International Blue Economist Certification Training Course
           </h1>
-<<<<<<< HEAD
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Maritim Muda Nusantara menyediakan beasiswa bagi 30 anak muda Indonesia untuk mengikuti
-            program Batch 19 yang diselenggarakan MaritimX Academy bersama Maritim Muda Nusantara
-            dan Indonesia Blue Economy Center, disponsori The Blue Economist International Association.
-          </p>
-        </div>
-        <span className="w-fit shrink-0 rounded-full bg-sky-100 px-3 py-2 text-xs font-semibold text-sky-800">
-          Batch 19 · 30 Penerima
-        </span>
-      </header>
-
-      <main className="space-y-8">
-        <section aria-labelledby="scholarship-categories-title">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 id="scholarship-categories-title" className="text-lg font-semibold text-slate-950">
-                Kategori Beasiswa
-              </h2>
-              <p className="text-xs text-slate-500">
-                Biaya pendaftaran pelatihan dan sertifikasi (all-in).
-              </p>
-            </div>
-            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-              3 Kategori · 30 Penerima
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {scholarships.map((scholarship) => {
-              const Icon = scholarship.icon;
-              const style = scholarshipCardStyles[scholarship.accent];
-              return (
-                <article
-                  key={scholarship.name}
-                  className={`flex flex-col rounded-xl border bg-white p-5 shadow-sm transition hover:shadow-md ${style.border}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-lg ${style.icon}`}>
-                      <Icon size={20} />
-                    </span>
-                    <div>
-                      <h3 className="text-base font-semibold text-slate-950">{scholarship.name}</h3>
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-                        <Users size={13} />
-                        {scholarship.recipients} penerima
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 rounded-lg border border-slate-100 bg-slate-50 p-3">
-                    <p className="text-[11px] text-slate-500">Biaya (All-in)</p>
-                    <p className="mt-1 text-lg font-bold text-slate-900">{scholarship.fee}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedScholarship(scholarship.name)}
-                    className={`mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold text-white transition focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 ${style.button}`}
-                  >
-                    <LogIn size={16} />
-                    Daftar {scholarship.name}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-semibold text-slate-950">Paket &amp; Fasilitas</h2>
-            <ul className="mt-3 space-y-2.5">
-              {BENEFITS.map((benefit) => (
-                <li key={benefit} className="flex items-start gap-2 text-sm leading-5 text-slate-700">
-                  <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-600" />
-                  <span>{benefit}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-
-          <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-semibold text-slate-950">Persyaratan Penerima</h2>
-            <ul className="mt-3 space-y-2.5">
-              {ELIGIBILITY.map((requirement) => (
-                <li key={requirement} className="flex items-start gap-2 text-sm leading-5 text-slate-700">
-                  <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-sky-700" />
-                  <span>{requirement}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-        </section>
-
-        <section aria-labelledby="important-dates-title">
-          <h2 id="important-dates-title" className="mb-3 text-lg font-semibold text-slate-950">
-            Jadwal Penting
-          </h2>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            {[
-              { title: "Seleksi Beasiswa", items: SELECTION_TIMELINE },
-              { title: "Pelatihan & Sertifikasi", items: TRAINING_TIMELINE },
-            ].map((timeline) => (
-              <article key={timeline.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <CalendarDays size={16} className="text-sky-700" />
-                  {timeline.title}
-                </h3>
-                <dl className="mt-3 space-y-2">
-                  {timeline.items.map((item: TimelineEntry) => (
-                    <div key={item.label} className="flex justify-between gap-3 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
-                      <dt className="text-xs text-slate-600">{item.label}</dt>
-                      <dd className="shrink-0 text-right text-xs font-medium text-slate-900">{item.date}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="modules-title">
-          <h2 id="modules-title" className="mb-3 text-lg font-semibold text-slate-950">
-            Modul Pelatihan Foundation Level
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {FOUNDATION_MODULES.map((module, index) => (
-              <article key={module} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <p className="text-[11px] font-semibold text-sky-700">Modul {index + 1}</p>
-                <p className="mt-1 text-sm font-medium leading-5 text-slate-800">{module}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <div className="flex flex-wrap gap-4">
-          <a
-            href={OFFICIAL_FORM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline"
-          >
-            Buka formulir pendaftaran
-            <ExternalLink size={14} />
-          </a>
-          <a
-            href={OFFICIAL_REFERENCE_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline"
-          >
-            Lihat informasi resmi beasiswa Batch 19
-            <ExternalLink size={14} />
-          </a>
-        </div>
-      </main>
-
-      {selectedScholarship && (
-        <ScholarshipRegistrationModal
-          programName={selectedScholarship}
-          batchNumber={19}
-          onClose={() => setSelectedScholarship(null)}
-=======
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-xs leading-5 text-slate-600 sm:text-sm">
             Pilih salah satu dari tiga kategori resmi beasiswa Batch 19. Klik{" "}
             <strong>Lihat Detail</strong> untuk info lengkap jadwal, fasilitas, syarat, dan modul.
           </p>
@@ -605,93 +339,175 @@ export default function ScholarshipsPage() {
             Memuat skema beasiswa aktif...
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <tr>
-                  <th className="px-4 py-2.5">Skema Beasiswa</th>
-                  <th className="px-4 py-2.5">Tipe</th>
-                  <th className="px-4 py-2.5">Periode Program</th>
-                  <th className="px-4 py-2.5">Biaya (All-in)</th>
-                  <th className="px-4 py-2.5">Kuota</th>
-                  <th className="px-4 py-2.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {publicScholarshipTiers.map((tier) => {
-                  const item = tier.scholarship;
-                  return (
-                    <tr key={tier.type} className="transition hover:bg-slate-50/70">
-                      <td className="px-4 py-2.5">
-                        <span className="block font-medium text-slate-900">
+          <>
+            {/* Mobile cards (< md) */}
+            <div className="grid grid-cols-1 gap-3 md:hidden">
+              {publicScholarshipTiers.map((tier) => {
+                const item = tier.scholarship;
+                const price = item ? Number(item.price) : tier.price;
+                const quota = item ? item.quota ?? tier.quota : tier.quota;
+
+                return (
+                  <article
+                    key={tier.type}
+                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold text-slate-900">
                           {tier.name}
-                        </span>
-                        <span className="mt-0.5 inline-block rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
-                          Batch 19
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-600">
-                        {tier.name}
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">
-                        {formatDateRange(
-                          item?.date ?? "2026-12-29",
-                          item?.end_date ?? "2027-02-05",
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 whitespace-nowrap">
-                        <span className="font-bold text-sky-800">
-                          {formatRupiah(tier.price)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-700 whitespace-nowrap">
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
-                          {tier.quota} kursi
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1.5">
-                          {item ? (
+                        </h3>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          {formatDateRange(
+                            item?.date ?? "2026-12-29",
+                            item?.end_date ?? "2027-02-05",
+                          )}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                        {quota} kursi
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+                      <span className="text-[11px] text-slate-500">Biaya (All-in)</span>
+                      <span className="text-sm font-bold text-sky-800">
+                        {formatRupiah(price)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {item ? (
+                        <button
+                          type="button"
+                          onClick={() => setDetailModal({ kind: "scholarship", scholarship: item })}
+                          className="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        >
+                          <Eye size={13} />
+                          Detail
+                        </button>
+                      ) : (
+                        <a
+                          href={OFFICIAL_REFERENCE_URL}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                        >
+                          <ExternalLink size={13} />
+                          Resmi
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRegistrationTarget({
+                            programName: item?.name ?? tier.name,
+                            batchNumber: 19,
+                          })
+                        }
+                        className="inline-flex h-10 items-center justify-center gap-1 rounded-lg bg-sky-700 px-3 text-xs font-semibold text-white transition hover:bg-sky-800"
+                      >
+                        <LogIn size={13} />
+                        Daftar
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Tablet / Desktop table (>= md) */}
+            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                  <tr>
+                    <th className="px-4 py-2.5">Skema Beasiswa</th>
+                    <th className="px-4 py-2.5">Tipe</th>
+                    <th className="px-4 py-2.5">Periode Program</th>
+                    <th className="px-4 py-2.5">Biaya (All-in)</th>
+                    <th className="px-4 py-2.5">Kuota</th>
+                    <th className="px-4 py-2.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {publicScholarshipTiers.map((tier) => {
+                    const item = tier.scholarship;
+                    const price = item ? Number(item.price) : tier.price;
+                    const quota = item ? item.quota ?? tier.quota : tier.quota;
+
+                    return (
+                      <tr key={tier.type} className="transition hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5">
+                          <span className="block font-medium text-slate-900">
+                            {tier.name}
+                          </span>
+                          <span className="mt-0.5 inline-block rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
+                            Batch 19
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-xs text-slate-600">
+                          {tier.name}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-slate-600">
+                          {formatDateRange(
+                            item?.date ?? "2026-12-29",
+                            item?.end_date ?? "2027-02-05",
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5">
+                          <span className="font-bold text-sky-800">
+                            {formatRupiah(price)}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-slate-700">
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
+                            {quota} kursi
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {item ? (
+                              <button
+                                type="button"
+                                onClick={() => setDetailModal({ kind: "scholarship", scholarship: item })}
+                                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                              >
+                                <Eye size={13} />
+                                Lihat Detail
+                              </button>
+                            ) : (
+                              <a
+                                href={OFFICIAL_REFERENCE_URL}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                              >
+                                <ExternalLink size={13} />
+                                Detail Resmi
+                              </a>
+                            )}
                             <button
                               type="button"
-                              onClick={() => setDetailModal({ kind: "scholarship", scholarship: item })}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                              onClick={() =>
+                                setRegistrationTarget({
+                                  programName: item?.name ?? tier.name,
+                                  batchNumber: 19,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-md bg-sky-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-800"
                             >
-                              <Eye size={13} />
-                              Lihat Detail
+                              <LogIn size={13} />
+                              Daftar
                             </button>
-                          ) : (
-                            <a
-                              href={OFFICIAL_REFERENCE_URL}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                            >
-                              <ExternalLink size={13} />
-                              Detail Resmi
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRegistrationTarget({
-                                programName: item?.name ?? tier.name,
-                                batchNumber: 19,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-md bg-sky-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-800"
-                          >
-                            <LogIn size={13} />
-                            Daftar
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
@@ -719,7 +535,7 @@ export default function ScholarshipsPage() {
             return (
               <article
                 key={program.id}
-                className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-sky-200 hover:shadow-md"
+                className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-sky-200 hover:shadow-md sm:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-3">
@@ -753,7 +569,7 @@ export default function ScholarshipsPage() {
                     {program.highlights.map((highlight) => (
                       <li key={highlight} className="flex items-start gap-2 text-xs leading-4 text-slate-700">
                         <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-sky-700" />
-                        <span>{highlight}</span>
+                        <span className="min-w-0 break-words">{highlight}</span>
                       </li>
                     ))}
                   </ul>
@@ -801,7 +617,7 @@ export default function ScholarshipsPage() {
             return (
               <article
                 key={batch.label}
-                className="flex flex-col rounded-xl border border-indigo-200 bg-gradient-to-b from-indigo-50/50 via-white to-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+                className="flex flex-col rounded-xl border border-indigo-200 bg-gradient-to-b from-indigo-50/50 via-white to-white p-4 shadow-sm transition hover:border-indigo-300 hover:shadow-md sm:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-3">
@@ -823,13 +639,13 @@ export default function ScholarshipsPage() {
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 p-2.5">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[10px] font-medium text-slate-500">Biaya (All-in)</p>
                     <p className="mt-0.5 truncate text-xs font-bold text-indigo-900">
                       {priceText}
                     </p>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[10px] font-medium text-slate-500">Total Kuota</p>
                     <p className="mt-0.5 text-xs font-bold text-emerald-700">
                       {batch.totalQuota} kursi ({batch.items.length} skema)
@@ -914,7 +730,6 @@ export default function ScholarshipsPage() {
           programName={registrationTarget.programName}
           batchNumber={registrationTarget.batchNumber}
           onClose={() => setRegistrationTarget(null)}
->>>>>>> origin/production
         />
       )}
     </div>
@@ -955,10 +770,8 @@ function DetailModal({
   );
   const tierRows = isBatch19
     ? OFFICIAL_BATCH_19_TIERS.map((tier) => {
-        const typeLabel = tier.name.toLowerCase();
         const item = batch19Items.find((scholarship) => {
-          const type = scholarship.type.trim().toLowerCase();
-          return type === tier.type || type === typeLabel;
+          return getScholarshipTypeKey(scholarship.type) === tier.type;
         });
         return {
           name: tier.name,
@@ -966,8 +779,8 @@ function DetailModal({
             item?.date ?? "2026-12-29",
             item?.end_date ?? "2027-02-05",
           ),
-          quota: tier.quota,
-          price: tier.price,
+          quota: item ? item.quota ?? tier.quota : tier.quota,
+          price: item ? Number(item.price) : tier.price,
         };
       })
     : modalItems.map((item) => ({
@@ -1117,11 +930,11 @@ function DetailModal({
                     {tierRows.map((item) => (
                       <tr key={item.name}>
                         <td className="px-3 py-2 font-medium text-slate-900">{item.name}</td>
-                        <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-3 py-2 text-slate-600">
                           {item.period}
                         </td>
-                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{item.quota} orang</td>
-                        <td className="px-3 py-2 font-semibold text-sky-800 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-3 py-2 text-slate-700">{item.quota} orang</td>
+                        <td className="whitespace-nowrap px-3 py-2 font-semibold text-sky-800">
                           {formatRupiah(item.price)}
                         </td>
                       </tr>
@@ -1141,7 +954,7 @@ function DetailModal({
               {benefits.map((item) => (
                 <li key={item} className="flex items-start gap-2 text-xs leading-5 text-slate-700">
                   <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-600" />
-                  <span>{item}</span>
+                  <span className="min-w-0 break-words">{item}</span>
                 </li>
               ))}
             </ul>
@@ -1156,7 +969,7 @@ function DetailModal({
               {eligibility.map((item) => (
                 <li key={item} className="flex items-start gap-2 text-xs leading-5 text-slate-700">
                   <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-sky-700" />
-                  <span>{item}</span>
+                  <span className="min-w-0 break-words">{item}</span>
                 </li>
               ))}
             </ul>
@@ -1217,9 +1030,9 @@ function DetailModal({
                 </h3>
                 <dl className="space-y-1.5 text-xs">
                   {selectionTimeline.map((row) => (
-                    <div key={`${row.label}-${row.date}`} className="flex justify-between gap-2 border-b border-slate-100 pb-1 last:border-0 last:pb-0">
+                    <div key={`${row.label}-${row.date}`} className="flex flex-col gap-0.5 border-b border-slate-100 pb-1.5 last:border-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-2">
                       <dt className="text-slate-600">{row.label}</dt>
-                      <dd className="shrink-0 text-right font-medium text-slate-900">{row.date}</dd>
+                      <dd className="shrink-0 font-medium text-slate-900 sm:text-right">{row.date}</dd>
                     </div>
                   ))}
                 </dl>
@@ -1232,9 +1045,9 @@ function DetailModal({
                 </h3>
                 <dl className="space-y-1.5 text-xs">
                   {trainingTimeline.map((row) => (
-                    <div key={`${row.label}-${row.date}`} className="flex justify-between gap-2 border-b border-slate-100 pb-1 last:border-0 last:pb-0">
+                    <div key={`${row.label}-${row.date}`} className="flex flex-col gap-0.5 border-b border-slate-100 pb-1.5 last:border-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-2">
                       <dt className="text-slate-600">{row.label}</dt>
-                      <dd className="shrink-0 text-right font-medium text-slate-900">{row.date}</dd>
+                      <dd className="shrink-0 font-medium text-slate-900 sm:text-right">{row.date}</dd>
                     </div>
                   ))}
                 </dl>
