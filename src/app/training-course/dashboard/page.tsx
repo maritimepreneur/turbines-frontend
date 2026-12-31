@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import axios from "axios";
 import {
@@ -9,6 +10,7 @@ import {
   ChevronDown,
   GraduationCap,
   Link2,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -23,11 +25,22 @@ import {
   type TrainingBatch,
 } from "@/services/trainingBatchService";
 import {
+  formatApplicantNotificationReport,
   deleteTrainingCourseApplicant,
   getTrainingCourseApplicants,
+  updateTrainingCourseApplicant,
   updateTrainingCourseApplicantStatus,
   type FormDataApplicant,
 } from "@/services/trainingCourseApplicantService";
+import {
+  formatDateRange,
+  getScholarships,
+  type Scholarship,
+} from "@/services/scholarshipService";
+import {
+  getTrainingPrograms,
+  type TrainingProgram,
+} from "@/services/trainingProgramService";
 import { useGoogleFormResponses } from "@/hooks/useGoogleFormResponses";
 import ApplicantCvPreview from "@/components/training-course/ApplicantCvPreview";
 import ScholarshipApplicantDashboard from "@/components/training-course/ScholarshipApplicantDashboard";
@@ -61,6 +74,51 @@ const actionOptions = [
 ] as const;
 
 type PipelineStatus = (typeof actionOptions)[number]["value"];
+
+type RecipientEditForm = {
+  batch_number: string;
+  nama_lengkap: string;
+  email_aktif: string;
+  nomor_whatsapp: string;
+  tempat_lahir: string;
+  tanggal_lahir: string;
+  jenis_kelamin: string;
+  alamat_ktp: string;
+  domisili: string;
+  jenjang_pendidikan: string;
+  pendaftaran: string;
+  instansi_pendidikan_akhir: string;
+  prodi: string;
+  status_pendidikan: string;
+  asal_instansi: string;
+  esai_motivasi: string;
+};
+
+type ProgramPeriodOption = {
+  name: string;
+  batchLabel: string | null;
+  startDate: string | null;
+  endDate: string | null;
+};
+
+function findProgramPeriod(
+  options: ProgramPeriodOption[],
+  programName: string,
+  batchNumber: number,
+): ProgramPeriodOption | null {
+  const normalizedName = programName.trim().toLowerCase();
+  const batchLabel = `batch ${batchNumber}`.toLowerCase();
+  const matchingPrograms = options.filter(
+    (option) => option.name.trim().toLowerCase() === normalizedName,
+  );
+  return (
+    matchingPrograms.find(
+      (option) => option.batchLabel?.trim().toLowerCase() === batchLabel,
+    ) ??
+    matchingPrograms[0] ??
+    null
+  );
+}
 
 function normalizeProgram(value: string): string {
   const trimmed = value.trim();
@@ -199,6 +257,8 @@ function TrainingCourseAdminDashboard() {
   const [isApplicantsLoading, setIsApplicantsLoading] = useState(true);
   const [applicantsError, setApplicantsError] = useState("");
   const [statusError, setStatusError] = useState("");
+  const [statusNotice, setStatusNotice] = useState("");
+  const [isStatusNoticeWarning, setIsStatusNoticeWarning] = useState(false);
   const [savingApplicantId, setSavingApplicantId] = useState<number | null>(null);
   const [activeProgram, setActiveProgram] = useState("All Programs");
   const [activeBatch, setActiveBatch] = useState<number | "All Batches">("All Batches");
@@ -210,6 +270,36 @@ function TrainingCourseAdminDashboard() {
   const [allApplicantsProgram, setAllApplicantsProgram] = useState("All Programs");
   const [isRecipientsOpen, setIsRecipientsOpen] = useState(false);
   const [recipientsSearch, setRecipientsSearch] = useState("");
+  const [applicantToEdit, setApplicantToEdit] = useState<Applicant | null>(null);
+  const [recipientEditForm, setRecipientEditForm] = useState<RecipientEditForm>({
+    batch_number: "",
+    nama_lengkap: "",
+    email_aktif: "",
+    nomor_whatsapp: "",
+    tempat_lahir: "",
+    tanggal_lahir: "",
+    jenis_kelamin: "",
+    alamat_ktp: "",
+    domisili: "",
+    jenjang_pendidikan: "",
+    pendaftaran: "",
+    instansi_pendidikan_akhir: "",
+    prodi: "",
+    status_pendidikan: "",
+    asal_instansi: "",
+    esai_motivasi: "",
+  });
+  const [savingEditedApplicantId, setSavingEditedApplicantId] = useState<number | null>(
+    null,
+  );
+  const [recipientEditError, setRecipientEditError] = useState("");
+  const [recipientEditNotice, setRecipientEditNotice] = useState("");
+  const [programPeriodOptions, setProgramPeriodOptions] = useState<
+    ProgramPeriodOption[]
+  >([]);
+  const [areProgramPeriodsLoaded, setAreProgramPeriodsLoaded] = useState(false);
+  const [isLoadingProgramPeriods, setIsLoadingProgramPeriods] = useState(false);
+  const [programPeriodError, setProgramPeriodError] = useState("");
 
   const fetchApplicants = useCallback(async () => {
     setIsApplicantsLoading(true);
@@ -447,8 +537,17 @@ function TrainingCourseAdminDashboard() {
   const updateApplicantStatus = async (applicantId: number, status: PipelineStatus) => {
     setSavingApplicantId(applicantId);
     setStatusError("");
+    setStatusNotice("");
     try {
-      await updateTrainingCourseApplicantStatus(applicantId, status);
+      const report = await updateTrainingCourseApplicantStatus(applicantId, status);
+      setStatusNotice(formatApplicantNotificationReport(report));
+      setIsStatusNoticeWarning(
+        Boolean(
+          report &&
+            (report.email.status !== "sent" ||
+              report.whatsapp.status !== "sent"),
+        ),
+      );
       setApplicants((current) =>
         current.map((applicant) =>
           applicant.id === applicantId ? { ...applicant, stage: status } : applicant,
@@ -464,6 +563,184 @@ function TrainingCourseAdminDashboard() {
       setSavingApplicantId(null);
     }
   };
+
+  const loadProgramPeriodOptions = async () => {
+    setIsLoadingProgramPeriods(true);
+    setProgramPeriodError("");
+    try {
+      const [scholarships, programs] = await Promise.all([
+        getScholarships(),
+        getTrainingPrograms(),
+      ]);
+      const scholarshipPeriods: ProgramPeriodOption[] = scholarships.map(
+        (scholarship: Scholarship) => ({
+          name: scholarship.name,
+          batchLabel: scholarship.batch_label,
+          startDate: scholarship.date,
+          endDate: scholarship.end_date,
+        }),
+      );
+      const programPeriods: ProgramPeriodOption[] = programs.map(
+        (program: TrainingProgram) => ({
+          name: program.name,
+          batchLabel: program.batch_label,
+          startDate: program.start_date,
+          endDate: program.end_date,
+        }),
+      );
+      setProgramPeriodOptions([...scholarshipPeriods, ...programPeriods]);
+      setAreProgramPeriodsLoaded(true);
+    } catch (error) {
+      console.error("Error loading program periods:", error);
+      setProgramPeriodError(
+        error instanceof Error
+          ? error.message
+          : "Periode program gagal dimuat.",
+      );
+    } finally {
+      setIsLoadingProgramPeriods(false);
+    }
+  };
+
+  const startEditingRecipient = (applicant: Applicant) => {
+    const profile = applicant.profile;
+    setRecipientEditForm({
+      batch_number: String(profile.batch_number),
+      nama_lengkap: profile.nama_lengkap,
+      email_aktif: profile.email_aktif ?? "",
+      nomor_whatsapp: profile.nomor_whatsapp,
+      tempat_lahir: profile.tempat_lahir,
+      tanggal_lahir: profile.tanggal_lahir ?? "",
+      jenis_kelamin: profile.jenis_kelamin,
+      alamat_ktp: profile.alamat_ktp,
+      domisili: profile.domisili,
+      jenjang_pendidikan: profile.jenjang_pendidikan ?? "",
+      pendaftaran: profile.pendaftaran,
+      instansi_pendidikan_akhir: profile.instansi_pendidikan_akhir,
+      prodi: profile.prodi,
+      status_pendidikan: profile.status_pendidikan,
+      asal_instansi: profile.asal_instansi ?? "",
+      esai_motivasi: profile.esai_motivasi ?? "",
+    });
+    setRecipientEditError("");
+    setRecipientEditNotice("");
+    setApplicantToEdit(applicant);
+    if (!areProgramPeriodsLoaded && !isLoadingProgramPeriods) {
+      void loadProgramPeriodOptions();
+    }
+  };
+
+  const saveRecipientEdit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!applicantToEdit) return;
+
+    const batchNumber = Number(recipientEditForm.batch_number);
+    if (!Number.isInteger(batchNumber) || batchNumber < 1) {
+      setRecipientEditError("Batch harus berupa angka lebih besar dari 0.");
+      return;
+    }
+
+    setSavingEditedApplicantId(applicantToEdit.id);
+    setRecipientEditError("");
+    try {
+      const updatedProfile = await updateTrainingCourseApplicant(
+        applicantToEdit.id,
+        {
+          batch_number: batchNumber,
+          nama_lengkap: recipientEditForm.nama_lengkap.trim(),
+          nomor_whatsapp: recipientEditForm.nomor_whatsapp.trim(),
+          tempat_lahir: recipientEditForm.tempat_lahir.trim(),
+          tanggal_lahir: recipientEditForm.tanggal_lahir,
+          jenis_kelamin: recipientEditForm.jenis_kelamin,
+          alamat_ktp: recipientEditForm.alamat_ktp.trim(),
+          alamat_lengkap: recipientEditForm.domisili.trim(),
+          domisili: recipientEditForm.domisili.trim(),
+          jenjang_pendidikan: recipientEditForm.jenjang_pendidikan.trim(),
+          pendaftaran: recipientEditForm.pendaftaran.trim(),
+          prodi: recipientEditForm.prodi.trim(),
+          status_pendidikan: recipientEditForm.status_pendidikan.trim(),
+          instansi_pendidikan_akhir:
+            recipientEditForm.instansi_pendidikan_akhir.trim(),
+          email_aktif: recipientEditForm.email_aktif.trim(),
+          asal_instansi: recipientEditForm.asal_instansi.trim(),
+          esai_motivasi: recipientEditForm.esai_motivasi.trim(),
+        },
+      );
+      setApplicants((current) =>
+        current.map((applicant) =>
+          applicant.id === updatedProfile.id
+            ? mapFormDataApplicant(updatedProfile)
+            : applicant,
+        ),
+      );
+      setApplicantToEdit(null);
+      setRecipientEditNotice("Data penerima beasiswa berhasil diperbarui.");
+    } catch (error) {
+      console.error("Error updating scholarship recipient:", error);
+      const message = axios.isAxiosError<{ message?: string }>(error)
+        ? error.response?.data?.message || "Data penerima gagal diperbarui."
+        : error instanceof Error
+          ? error.message
+          : "Data penerima gagal diperbarui.";
+      setRecipientEditError(message);
+    } finally {
+      setSavingEditedApplicantId(null);
+    }
+  };
+
+  const selectedProgramPeriod = useMemo(() => {
+    return findProgramPeriod(
+      programPeriodOptions,
+      recipientEditForm.pendaftaran,
+      Number(recipientEditForm.batch_number),
+    );
+  }, [programPeriodOptions, recipientEditForm.batch_number, recipientEditForm.pendaftaran]);
+
+  const getRecipientPeriodLabel = (programName: string, batchNumber: number) => {
+    const period = findProgramPeriod(programPeriodOptions, programName, batchNumber);
+    if (period) return formatDateRange(period.startDate, period.endDate);
+    if (isLoadingProgramPeriods) return "Memuat...";
+    if (programPeriodError) return "Gagal dimuat";
+    return "Belum diatur";
+  };
+
+  const renderRecipientActions = (
+    recipient: (typeof scholarshipRecipients)[number],
+  ) => (
+    <div className="grid grid-cols-3 gap-1.5">
+      <button
+        type="button"
+        onClick={() => startEditingRecipient(recipient.applicant)}
+        disabled={savingEditedApplicantId !== null}
+        title="Edit data pendaftar"
+        className="inline-flex min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800 disabled:cursor-wait disabled:opacity-50"
+      >
+        <Pencil size={12} />
+        Edit
+      </button>
+      <button
+        type="button"
+        onClick={() => setSelectedApplicant(recipient.applicant)}
+        title="Lihat data diri"
+        className="inline-flex min-w-0 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 px-1.5 py-1.5 text-[11px] font-medium text-sky-800 transition hover:bg-sky-100"
+      >
+        Detail
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setApplicantDeleteError("");
+          setApplicantToDelete({ id: recipient.id, name: recipient.name });
+        }}
+        disabled={deletingApplicantId !== null}
+        title="Hapus pendaftar"
+        className="inline-flex min-w-0 items-center justify-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-1.5 py-1.5 text-[11px] font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-wait disabled:opacity-50"
+      >
+        <Trash2 size={12} />
+        Hapus
+      </button>
+    </div>
+  );
 
   const renderActionControl = (applicant: Applicant) => (
     applicant.stage === "Done" ? (
@@ -768,6 +1045,9 @@ function TrainingCourseAdminDashboard() {
                   onClick={() => {
                     setRecipientsSearch("");
                     setIsRecipientsOpen(true);
+                    if (!areProgramPeriodsLoaded && !isLoadingProgramPeriods) {
+                      void loadProgramPeriodOptions();
+                    }
                   }}
                   className={cardClassName}
                 >
@@ -789,7 +1069,7 @@ function TrainingCourseAdminDashboard() {
         </div>
       </section>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
         <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 xl:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -833,6 +1113,18 @@ function TrainingCourseAdminDashboard() {
               {statusError}
             </p>
           )}
+          {statusNotice && (
+            <p
+              role="status"
+              className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+                isStatusNoticeWarning
+                  ? "bg-amber-50 text-amber-800"
+                  : "bg-emerald-50 text-emerald-800"
+              }`}
+            >
+              {statusNotice}
+            </p>
+          )}
 
           <label className="mt-4 flex h-10 w-full max-w-[300px] items-center gap-2.5 rounded-lg border border-slate-200 px-3 text-slate-400 focus-within:border-sky-400">
             <Search size={16} />
@@ -845,7 +1137,7 @@ function TrainingCourseAdminDashboard() {
             />
           </label>
 
-          <div className="mt-4 flex gap-1.5 overflow-x-auto border-b border-slate-100 pb-3">
+          <div className="mt-4 flex flex-wrap gap-1.5 border-b border-slate-100 pb-3">
             {programFilters.map((program) => (
               <button
                 key={program}
@@ -862,8 +1154,63 @@ function TrainingCourseAdminDashboard() {
             ))}
           </div>
 
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[680px] table-fixed border-collapse text-left text-sm">
+          <div className="mt-3 space-y-3 2xl:hidden">
+            {isApplicantsLoading && filteredApplicants.length === 0 ? (
+              <p className="rounded-lg border border-slate-100 px-3 py-6 text-center text-sm text-slate-500">
+                Loading applicants...
+              </p>
+            ) : filteredApplicants.length === 0 ? (
+              <p className="rounded-lg border border-slate-100 px-3 py-6 text-center text-sm text-slate-500">
+                {applicantsError
+                  ? "Applicant data unavailable."
+                  : "No applicants match your search."}
+              </p>
+            ) : (
+              filteredApplicants.slice(0, 5).map((applicant) => (
+                <article
+                  key={applicant.id}
+                  className="rounded-lg border border-slate-200 bg-white p-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-medium text-slate-600">
+                        {applicant.initials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="break-words text-sm font-medium text-slate-900">
+                          {applicant.name}
+                        </p>
+                        <p className="break-all text-xs text-slate-500">
+                          WhatsApp: {applicant.contact}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] ${stageStyle(applicant.stage)}`}
+                    >
+                      {applicant.stage}
+                    </span>
+                  </div>
+                  <p className="mt-3 break-words text-xs text-slate-600">
+                    Program: {applicant.program}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {renderActionControl(applicant)}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedApplicant(applicant)}
+                      className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
+                    >
+                      Lihat Data Diri
+                    </button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+
+          <div className="mt-3 hidden overflow-hidden 2xl:block">
+            <table className="w-full table-fixed border-collapse text-left text-sm">
               <colgroup>
                 <col className="w-[30%]" />
                 <col className="w-[20%]" />
@@ -906,12 +1253,12 @@ function TrainingCourseAdminDashboard() {
                       </span>
                     </td>
                     <td className="px-3 py-3.5">
-                      <div className="flex flex-nowrap items-center gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
                         {renderActionControl(applicant)}
                         <button
                           type="button"
                           onClick={() => setSelectedApplicant(applicant)}
-                          className="whitespace-nowrap rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
+                          className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
                         >
                           Lihat Data Diri
                         </button>
@@ -938,9 +1285,9 @@ function TrainingCourseAdminDashboard() {
           </div>
         </section>
 
-        <aside className="flex flex-col gap-4 xl:col-span-4">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <div className="mb-4 flex items-center justify-between">
+        <aside className="flex flex-col gap-3 xl:col-span-4">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">Selection Funnel</h2>
               <button
                 type="button"
@@ -950,14 +1297,14 @@ function TrainingCourseAdminDashboard() {
                 Reset
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {funnelSteps.map((step) => (
-                <div key={step.label} className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2.5">
+                <div key={step.label} className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-800">{step.label}</span>
                     <span className="text-sm font-semibold text-slate-900">{step.count}</span>
                   </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-200">
                     <div
                       className={`h-full rounded-full ${step.color}`}
                       style={{ width: `${(step.count / maxFunnelCount) * 100}%` }}
@@ -968,7 +1315,7 @@ function TrainingCourseAdminDashboard() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">Interview Queue</h2>
               <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-800">
@@ -1067,6 +1414,18 @@ function TrainingCourseAdminDashboard() {
             {statusError && (
               <p role="alert" className="mx-5 mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-7">
                 {statusError}
+              </p>
+            )}
+            {statusNotice && (
+              <p
+                role="status"
+                className={`mx-5 mt-3 rounded-lg px-3 py-2 text-sm sm:mx-7 ${
+                  isStatusNoticeWarning
+                    ? "bg-amber-50 text-amber-800"
+                    : "bg-emerald-50 text-emerald-800"
+                }`}
+              >
+                {statusNotice}
               </p>
             )}
 
@@ -1218,13 +1577,98 @@ function TrainingCourseAdminDashboard() {
                   aria-label="Cari mahasiswa penerima beasiswa"
                 />
               </label>
+              {recipientEditNotice && (
+                <p
+                  role="status"
+                  className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+                >
+                  {recipientEditNotice}
+                </p>
+              )}
             </div>
 
-            <div className="min-h-0 flex-1 overflow-auto p-2 sm:p-6">
-              <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+            <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6">
+              <div className="space-y-3 lg:hidden">
+                {filteredRecipients.length === 0 ? (
+                  <p className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center text-sm text-slate-500">
+                    Tidak ada mahasiswa yang cocok dengan pencarian.
+                  </p>
+                ) : (
+                  filteredRecipients.map((recipient) => (
+                    <article
+                      key={recipient.id}
+                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="break-words font-semibold text-slate-900">
+                            {recipient.name}
+                          </h3>
+                          <p className="mt-1 break-words text-xs text-slate-500">
+                            {recipient.institution} — {recipient.major}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">
+                          Aktif
+                        </span>
+                      </div>
+                      <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 text-xs">
+                        <div className="min-w-0">
+                          <dt className="text-slate-500">Program</dt>
+                          <dd className="mt-0.5 break-words font-medium text-slate-800">
+                            {recipient.program}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-slate-500">Periode Program</dt>
+                          <dd className="mt-0.5 break-words font-medium text-slate-800">
+                            {getRecipientPeriodLabel(
+                              recipient.scholarship,
+                              recipient.batch,
+                            )}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-slate-500">Beasiswa</dt>
+                          <dd className="mt-0.5 break-words font-medium text-slate-800">
+                            {recipient.scholarship}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-slate-500">Batch</dt>
+                          <dd className="mt-0.5 font-medium text-slate-800">
+                            Batch {recipient.batch}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div className="mt-4">{renderRecipientActions(recipient)}</div>
+                    </article>
+                  ))
+                )}
+              </div>
+
+              <div className="hidden lg:block">
+              <table className="w-full table-fixed border-collapse text-left text-xs xl:text-sm">
+                <colgroup>
+                  <col style={{ width: "16%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "16%" }} />
+                  <col style={{ width: "17%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "8%" }} />
+                  <col style={{ width: "21%" }} />
+                </colgroup>
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    {["Mahasiswa", "Program", "Beasiswa", "Batch", "Status", "Aksi"].map((label) => (
+                    {[
+                      "Mahasiswa",
+                      "Program",
+                      "Periode Program",
+                      "Beasiswa",
+                      "Batch",
+                      "Status",
+                      "Aksi",
+                    ].map((label) => (
                       <th key={label} className="px-4 py-3.5 font-medium">
                         {label}
                       </th>
@@ -1233,62 +1677,49 @@ function TrainingCourseAdminDashboard() {
                 </thead>
                 <tbody>
                   {filteredRecipients.map((recipient) => (
-                    <tr
-                      key={recipient.id}
-                      className="border-b border-slate-100 last:border-0 transition hover:bg-slate-50/70"
-                    >
-                      <td className="px-4 py-4">
-                        <p className="font-medium text-slate-900">{recipient.name}</p>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          {recipient.institution} — {recipient.major}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                        {recipient.program}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                        {recipient.scholarship}
-                      </td>
-                      <td className="px-4 py-4 text-slate-600">Batch {recipient.batch}</td>
-                      <td className="px-4 py-4">
-                        <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-medium text-emerald-800">
-                          Aktif
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedApplicant(recipient.applicant)}
-                            className="whitespace-nowrap rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-800 transition hover:bg-sky-100"
-                          >
-                            Lihat Data Diri
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setApplicantDeleteError("");
-                              setApplicantToDelete({ id: recipient.id, name: recipient.name });
-                            }}
-                            disabled={deletingApplicantId !== null}
-                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100 disabled:cursor-wait disabled:opacity-50"
-                          >
-                            <Trash2 size={13} />
-                            Hapus
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                      <tr
+                        key={recipient.id}
+                        className="border-b border-slate-100 last:border-0 transition hover:bg-slate-50/70"
+                      >
+                        <td className="break-words px-3 py-3">
+                          <p className="font-medium text-slate-900">{recipient.name}</p>
+                          <p className="mt-0.5 break-words text-[11px] text-slate-500">
+                            {recipient.institution} — {recipient.major}
+                          </p>
+                        </td>
+                        <td className="break-words px-3 py-3 text-slate-600">
+                          {recipient.program}
+                        </td>
+                        <td className="break-words px-3 py-3 text-slate-600">
+                          {getRecipientPeriodLabel(
+                            recipient.scholarship,
+                            recipient.batch,
+                          )}
+                        </td>
+                        <td className="break-words px-3 py-3 text-slate-600">
+                          {recipient.scholarship}
+                        </td>
+                        <td className="break-words px-3 py-3 text-slate-600">
+                          Batch {recipient.batch}
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-medium text-emerald-800">
+                            Aktif
+                          </span>
+                        </td>
+                        <td className="px-2 py-3">{renderRecipientActions(recipient)}</td>
+                      </tr>
+                    ))}
                   {filteredRecipients.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-16 text-center text-slate-500">
+                      <td colSpan={7} className="px-4 py-16 text-center text-slate-500">
                         Tidak ada mahasiswa yang cocok dengan pencarian.
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-500 sm:px-7">
@@ -1301,6 +1732,347 @@ function TrainingCourseAdminDashboard() {
                 Tutup
               </button>
             </footer>
+          </section>
+        </div>
+      )}
+
+      {applicantToEdit && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-[2px] sm:p-5"
+          onClick={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              savingEditedApplicantId === null
+            ) {
+              setApplicantToEdit(null);
+              setRecipientEditError("");
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-recipient-title"
+            className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+              <div>
+                <p className="text-xs font-medium text-sky-700">
+                  Edit Penerima Beasiswa · ID {applicantToEdit.id}
+                </p>
+                <h2
+                  id="edit-recipient-title"
+                  className="mt-1 text-xl font-semibold text-slate-950"
+                >
+                  Ubah Data Pendaftar
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setApplicantToEdit(null);
+                  setRecipientEditError("");
+                }}
+                disabled={savingEditedApplicantId !== null}
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                aria-label="Tutup form edit"
+              >
+                <X size={20} />
+              </button>
+            </header>
+
+            <form onSubmit={saveRecipientEdit} className="flex min-h-0 flex-col">
+              <div className="grid gap-4 overflow-y-auto px-5 py-5 sm:grid-cols-2 sm:px-6">
+                <label className="text-sm font-medium text-slate-700">
+                  Nama lengkap
+                  <input
+                    required
+                    maxLength={200}
+                    value={recipientEditForm.nama_lengkap}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        nama_lengkap: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Batch
+                  <input
+                    required
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={recipientEditForm.batch_number}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        batch_number: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Program / beasiswa
+                  <input
+                    required
+                    value={recipientEditForm.pendaftaran}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        pendaftaran: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                  <span
+                    aria-live="polite"
+                    className="mt-1.5 block text-xs font-normal text-slate-500"
+                  >
+                    Periode program:{" "}
+                    {isLoadingProgramPeriods
+                      ? "Memuat..."
+                      : programPeriodError
+                        ? programPeriodError
+                        : selectedProgramPeriod
+                          ? formatDateRange(
+                              selectedProgramPeriod.startDate,
+                              selectedProgramPeriod.endDate,
+                            )
+                          : "Belum tersedia untuk program ini"}
+                  </span>
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Email Address
+                  <input
+                    type="email"
+                    maxLength={255}
+                    value={recipientEditForm.email_aktif}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        email_aktif: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Nomor WhatsApp
+                  <input
+                    required
+                    type="tel"
+                    maxLength={30}
+                    value={recipientEditForm.nomor_whatsapp}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        nomor_whatsapp: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Tempat lahir
+                  <input
+                    required
+                    value={recipientEditForm.tempat_lahir}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        tempat_lahir: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Tanggal lahir
+                  <input
+                    required
+                    type="date"
+                    value={recipientEditForm.tanggal_lahir}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        tanggal_lahir: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Jenis kelamin
+                  <select
+                    required
+                    value={recipientEditForm.jenis_kelamin}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        jenis_kelamin: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  >
+                    <option value="" disabled>
+                      Pilih jenis kelamin
+                    </option>
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
+                </label>
+                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                  Alamat sesuai KTP
+                  <input
+                    required
+                    value={recipientEditForm.alamat_ktp}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        alamat_ktp: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                  Alamat domisili
+                  <input
+                    required
+                    value={recipientEditForm.domisili}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        domisili: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Pendidikan terakhir
+                  <input
+                    required
+                    value={recipientEditForm.jenjang_pendidikan}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        jenjang_pendidikan: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Institusi pendidikan
+                  <input
+                    required
+                    maxLength={200}
+                    value={recipientEditForm.instansi_pendidikan_akhir}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        instansi_pendidikan_akhir: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Jurusan / program studi
+                  <input
+                    required
+                    maxLength={200}
+                    value={recipientEditForm.prodi}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        prodi: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                  Status pendidikan
+                  <input
+                    required
+                    maxLength={100}
+                    value={recipientEditForm.status_pendidikan}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        status_pendidikan: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                  Asal instansi
+                  <input
+                    required
+                    value={recipientEditForm.asal_instansi}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        asal_instansi: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                  Esai motivasi
+                  <textarea
+                    required
+                    rows={6}
+                    value={recipientEditForm.esai_motivasi}
+                    onChange={(event) =>
+                      setRecipientEditForm((current) => ({
+                        ...current,
+                        esai_motivasi: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 font-normal outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                  />
+                </label>
+                {recipientEditError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:col-span-2"
+                  >
+                    {recipientEditError}
+                  </p>
+                )}
+              </div>
+              <footer className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3 sm:px-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApplicantToEdit(null);
+                    setRecipientEditError("");
+                  }}
+                  disabled={savingEditedApplicantId !== null}
+                  className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEditedApplicantId !== null}
+                  className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-800 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {savingEditedApplicantId !== null
+                    ? "Menyimpan..."
+                    : "Simpan Perubahan"}
+                </button>
+              </footer>
+            </form>
           </section>
         </div>
       )}

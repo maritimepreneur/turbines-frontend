@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect, useMemo } from "react";
 import {
@@ -16,7 +15,6 @@ import {
   FolderKanban,
   FileText,
   CheckCircle,
-  Wallet,
   BarChart3,
   Settings,
   UsersRound,
@@ -25,14 +23,12 @@ import {
   Clock,
   ChevronDown,
   ChevronRight,
-  Calendar1,
   CalendarCheck,
   TextQuote,
   ShoppingCart,
   NotebookTabs,
   Menu,
   X,
-  Store,
   GraduationCap,
 } from "lucide-react";
 
@@ -113,22 +109,27 @@ export default function Sidebar() {
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-3">
+      <div className="fixed inset-x-0 top-0 z-40 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 lg:hidden">
         <button
           onClick={() => setIsMobileOpen(true)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
           aria-label="Open menu"
+          aria-expanded={isMobileOpen}
+          aria-controls="primary-sidebar"
         >
           <Menu size={22} />
         </button>
-        <Link href="/dashboard" className="flex items-center gap-2">
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
           <Image
             src="/logo_horizontal.jpeg"
             alt="Logo"
             width={32}
             height={20}
+            className="h-auto w-8 shrink-0"
           />
-          <h1 className="text-lg italic font-bold text-slate-900">Turbines</h1>
+          <h1 className="truncate text-lg font-bold italic text-slate-900">
+            Turbines
+          </h1>
         </Link>
       </div>
 
@@ -143,36 +144,42 @@ export default function Sidebar() {
 
       {/* Sidebar */}
       <aside
+        id="primary-sidebar"
         className={`
-          sidebar-fixed fixed left-0 top-0 z-50 flex h-dvh w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden border-r border-slate-200 bg-white px-6 py-5
+          sidebar-fixed fixed left-0 top-0 z-50 flex h-dvh w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden border-r border-slate-200 bg-white px-4 py-4 sm:px-6 sm:py-5
           transition-transform duration-300 ease-in-out
           ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
           lg:translate-x-0
         `}
       >
         {/* Logo */}
-        <div className="flex items-center justify-between gap-3 mb-2 shrink-0">
-          <Link href="/dashboard" className="flex items-center gap-3">
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
+          <Link
+            href="/dashboard"
+            className="flex min-w-0 flex-1 items-center gap-3"
+          >
             <Image
               src="/logo_horizontal.jpeg"
               alt="Logo"
               width={180}
               height={200}
+              className="h-auto w-full max-w-[180px]"
             />
-            {/* <h1 className="text-2xl italic font-bold text-slate-900">Turbines</h1> */}
           </Link>
           {/* Close button (mobile only) */}
           <button
             onClick={() => setIsMobileOpen(false)}
-            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 lg:hidden"
             aria-label="Close menu"
+            aria-expanded={isMobileOpen}
+            aria-controls="primary-sidebar"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Menu */}
-        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto text-sm text-slate-600">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain text-sm text-slate-600">
           {visibleMenuItems.map((item) => (
             <MenuLink
               key={item.href}
@@ -236,15 +243,19 @@ function MenuLink({
       <div>
         <button
           onClick={() => setManualOpen(!isOpen)}
-          className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg transition
+          className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 transition
             ${isParentActive ? "bg-sky-100 text-sky-600 font-semibold" : "hover:bg-slate-100"}
           `}
         >
-          <div className="flex items-center gap-3">
-            {icon}
-            {label}
+          <div className="flex min-w-0 items-center gap-3">
+            {icon && <span className="shrink-0">{icon}</span>}
+            <span className="break-words text-left">{label}</span>
           </div>
-          {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          {isOpen ? (
+            <ChevronDown className="shrink-0" size={16} />
+          ) : (
+            <ChevronRight className="shrink-0" size={16} />
+          )}
         </button>
 
         {/* Submenu */}
@@ -255,7 +266,7 @@ function MenuLink({
                 key={sub.href}
                 href={sub.href}
                 onClick={onNavigate}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg transition text-sm
+                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition
                   ${
                     pathname === sub.href
                       ? "bg-sky-50 text-sky-600 font-medium"
@@ -277,12 +288,12 @@ function MenuLink({
     <Link
       href={href}
       onClick={onNavigate}
-      className={`flex items-center gap-3 px-3 py-2 rounded-lg transition
+      className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 transition
         ${isParentActive ? "bg-sky-100 text-sky-600 font-semibold" : "hover:bg-slate-100"}
       `}
     >
-      {icon}
-      {label}
+      {icon && <span className="shrink-0">{icon}</span>}
+      <span className="break-words">{label}</span>
     </Link>
   );
 }

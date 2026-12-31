@@ -154,6 +154,7 @@ export default function ScholarshipRegistrationModal({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [whatsappNotificationsOptIn, setWhatsappNotificationsOptIn] = useState(false);
 
   const filledCount = useMemo(
     () => Object.values(form).filter((value) => value.trim() !== "").length + (cvFile ? 1 : 0),
@@ -224,6 +225,7 @@ export default function ScholarshipRegistrationModal({
         asal_instansi: form.asalInstansi,
         link_cv: "",
         esai_motivasi: form.esaiMotivasi,
+        whatsapp_notifications_opt_in: whatsappNotificationsOptIn,
       };
       Object.entries(fields).forEach(([key, value]) => {
         payload.append(key, String(value));
@@ -363,40 +365,58 @@ export default function ScholarshipRegistrationModal({
                       />
                     ))}
                     {activeStep === steps.length - 1 && (
-                      <label className="sm:col-span-2">
-                        <span className="mb-1.5 block text-xs font-medium text-slate-800">
-                          Curriculum Vitae (CV) · PDF, maksimal 10 MB
-                        </span>
-                        <input
-                          type="file"
-                          accept=".pdf,application/pdf"
-                          required
-                          disabled={isSubmitting}
-                          onChange={(event) => {
-                            const file = event.currentTarget.files?.[0] ?? null;
-                            if (file && !file.name.toLowerCase().endsWith(".pdf")) {
-                              setCvFile(null);
-                              event.currentTarget.value = "";
-                              setMessage("CV harus berupa file PDF.");
-                              return;
-                            }
-                            if (file && file.size > maxCvSizeBytes) {
-                              setCvFile(null);
-                              event.currentTarget.value = "";
-                              setMessage("Ukuran CV maksimal 10 MB.");
-                              return;
-                            }
-                            setCvFile(file);
-                            setMessage("");
-                          }}
-                          className="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-sky-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-sky-700"
-                        />
-                        {cvFile && (
-                          <span className="mt-1 block text-xs text-slate-500">
-                            File dipilih: {cvFile.name}
+                      <>
+                        <label className="sm:col-span-2">
+                          <span className="mb-1.5 block text-xs font-medium text-slate-800">
+                            Curriculum Vitae (CV) · PDF, maksimal 10 MB
                           </span>
-                        )}
-                      </label>
+                          <input
+                            type="file"
+                            accept=".pdf,application/pdf"
+                            required
+                            disabled={isSubmitting}
+                            onChange={(event) => {
+                              const file = event.currentTarget.files?.[0] ?? null;
+                              if (file && !file.name.toLowerCase().endsWith(".pdf")) {
+                                setCvFile(null);
+                                event.currentTarget.value = "";
+                                setMessage("CV harus berupa file PDF.");
+                                return;
+                              }
+                              if (file && file.size > maxCvSizeBytes) {
+                                setCvFile(null);
+                                event.currentTarget.value = "";
+                                setMessage("Ukuran CV maksimal 10 MB.");
+                                return;
+                              }
+                              setCvFile(file);
+                              setMessage("");
+                            }}
+                            className="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-sky-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-sky-700"
+                          />
+                          {cvFile && (
+                            <span className="mt-1 block text-xs text-slate-500">
+                              File dipilih: {cvFile.name}
+                            </span>
+                          )}
+                        </label>
+                        <label className="sm:col-span-2 flex items-start gap-2 rounded-lg bg-sky-50 p-3 text-sm text-slate-700">
+                          <input
+                            type="checkbox"
+                            checked={whatsappNotificationsOptIn}
+                            disabled={isSubmitting}
+                            onChange={(event) =>
+                              setWhatsappNotificationsOptIn(event.target.checked)
+                            }
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-700 focus:ring-sky-500"
+                          />
+                          <span>
+                            Saya setuju menerima informasi jadwal dan perubahan
+                            status seleksi melalui WhatsApp. Persetujuan ini
+                            opsional dan dapat diubah dari dashboard.
+                          </span>
+                        </label>
+                      </>
                     )}
                   </div>
                   {message && (
