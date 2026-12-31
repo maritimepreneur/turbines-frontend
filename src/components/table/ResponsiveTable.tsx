@@ -34,6 +34,8 @@ interface ResponsiveTableProps<T> {
     onRowClick?: (item: T) => void
     /** Custom row className */
     rowClassName?: (item: T, index: number) => string
+    /** Minimum viewport width at which the desktop table is shown */
+    tableBreakpoint?: "md" | "lg" | "xl" | "2xl"
 }
 
 export function ResponsiveTable<T>({
@@ -44,7 +46,15 @@ export function ResponsiveTable<T>({
     showTopBorder = true,
     onRowClick,
     rowClassName,
+    tableBreakpoint = "md",
 }: ResponsiveTableProps<T>) {
+    const breakpointClasses = {
+        md: { table: "hidden md:block", cards: "md:hidden" },
+        lg: { table: "hidden lg:block", cards: "lg:hidden" },
+        xl: { table: "hidden xl:block", cards: "xl:hidden" },
+        "2xl": { table: "hidden 2xl:block", cards: "2xl:hidden" },
+    }[tableBreakpoint]
+
     const getCellContent = (col: TableColumn<T>, item: T, index: number) => {
         if (col.render) return col.render(item, index)
         if (col.accessor) {
@@ -69,7 +79,7 @@ export function ResponsiveTable<T>({
     return (
         <>
             {/* ====== DESKTOP TABLE (hidden on mobile) ====== */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className={`${breakpointClasses.table} overflow-x-auto`}>
                 <table
                     className={`w-full text-sm ${showTopBorder ? "border-t border-slate-200" : ""}`}
                 >
@@ -117,7 +127,7 @@ export function ResponsiveTable<T>({
             </div>
 
             {/* ====== MOBILE CARD VIEW (shown only on mobile) ====== */}
-            <div className="md:hidden">
+            <div className={breakpointClasses.cards}>
                 {data.length === 0 ? (
                     <div className="text-center py-8 text-slate-400 border-t border-slate-200">
                         {emptyState || "No data found"}

@@ -562,6 +562,7 @@ export default function EmployeeHistoryPage() {
 
                 <div className="mt-4">
                     <ResponsiveTable<AttendanceRecord>
+                        tableBreakpoint="xl"
                         columns={[
                             {
                                 header: 'No',

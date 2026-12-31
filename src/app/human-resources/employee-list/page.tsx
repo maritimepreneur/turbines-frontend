@@ -381,8 +381,16 @@ export default function EmployeeListPage() {
           </div>
         </div>
 
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[760px] text-left text-sm">
+        <div className="hidden 2xl:block">
+          <table className="w-full table-fixed text-left text-sm">
+            <colgroup>
+              <col className="w-[12%]" />
+              <col className="w-[27%]" />
+              <col className="w-[17%]" />
+              <col className="w-[17%]" />
+              <col className="w-[12%]" />
+              <col className="w-[15%]" />
+            </colgroup>
             <thead className="bg-slate-50 text-xs text-slate-500">
               <tr className="border-b border-slate-200">
                 <th className="px-4 py-3 font-medium sm:px-5">ID</th>
@@ -401,26 +409,26 @@ export default function EmployeeListPage() {
                   key={employee.id}
                   className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70"
                 >
-                  <td className="whitespace-nowrap px-4 py-3.5 font-medium text-sky-700 sm:px-5">
+                  <td className="break-words px-3 py-3.5 font-medium text-sky-700 sm:px-5">
                     {employee.employee_code}
                   </td>
                   <td className="px-3 py-2.5">
-                    <div className="flex min-w-48 items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <Avatar employee={employee} />
                       <span className="min-w-0">
-                        <span className="block font-semibold text-slate-900">
+                        <span className="block break-words font-semibold text-slate-900">
                           {employee.full_name}
                         </span>
-                        <span className="block text-xs text-slate-500">
+                        <span className="block break-all text-xs text-slate-500">
                           {employee.email}
                         </span>
                       </span>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3.5 text-slate-700">
+                  <td className="break-words px-3 py-3.5 text-slate-700">
                     {employee.division}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3.5 text-slate-600">
+                  <td className="break-words px-3 py-3.5 text-slate-600">
                     {employee.role}
                   </td>
                   <td className="px-3 py-3.5">
@@ -465,7 +473,7 @@ export default function EmployeeListPage() {
           </table>
         </div>
 
-        <div className="space-y-3 p-3 md:hidden">
+        <div className="space-y-3 p-3 2xl:hidden">
           {isLoading ? (
             <p className="px-3 py-10 text-center text-sm text-slate-500">
               Loading employee data...

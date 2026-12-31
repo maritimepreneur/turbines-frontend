@@ -4,7 +4,7 @@ import { useState } from "react"
 import { SearchBar } from "@/components/table/SearchBar"
 import { FilterPanel } from "@/components/table/FilterPanel"
 import { Pagination } from "@/components/table/Pagination"
-import { ResponsiveTable, TableColumn } from "@/components/table/ResponsiveTable"
+import { ResponsiveTable } from "@/components/table/ResponsiveTable"
 import { EmptyState } from "@/components/table/EmptyState"
 import { useTableFilters } from "@/hooks/useTableFilters"
 
@@ -78,11 +78,11 @@ export default function HRPage() {
         <p className="text-sm text-slate-400">
           HR / <span className="text-slate-600">Employees</span>
         </p>
-        <h1 className="text-2xl font-semibold mt-1 text-black">Employees</h1>
+        <h1 className="mt-1 text-xl font-semibold text-black sm:text-2xl">Employees</h1>
       </div>
 
       {/* Card */}
-      <div className="bg-white rounded-xl shadow-sm p-6 text-black">
+      <div className="rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div className="flex flex-wrap gap-2">
             <button
@@ -127,6 +127,7 @@ export default function HRPage() {
         {/* Table */}
         <div className="mt-4">
           <ResponsiveTable<Employee>
+            tableBreakpoint="xl"
             columns={[
               {
                 header: 'ID',
@@ -161,7 +162,7 @@ export default function HRPage() {
               },
               {
                 header: 'Action',
-                render: (item) => (
+                render: () => (
                   <div className="flex gap-4">
                     <button className="text-purple-500 hover:text-purple-700">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
