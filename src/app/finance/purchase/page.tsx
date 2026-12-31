@@ -11,6 +11,8 @@ import axiosInstance from "@/lib/axios";
 import { SearchBar } from "@/components/table/SearchBar";
 import { FilterPanel } from "@/components/table/FilterPanel";
 import { Pagination } from "@/components/table/Pagination";
+import { ResponsiveTable } from "@/components/table/ResponsiveTable";
+import { EmptyState } from "@/components/table/EmptyState";
 import { useTableFilters } from "@/hooks/useTableFilters";
 import { PurchaseOrder } from "@/types/purchaseOrder";
 
@@ -124,16 +126,16 @@ export default function PurchaseOrderListPage() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4 sm:mb-6">
         <p className="text-sm text-slate-400">
           Finance / <span className="text-slate-600">Purchase Order</span>
         </p>
-        <h1 className="text-2xl font-semibold mt-1 text-slate-900">Purchase Order</h1>
+        <h1 className="text-xl font-semibold mt-1 text-slate-900 sm:text-2xl">Purchase Order</h1>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="border-b border-gray-400 mb-4">
-        <nav className="flex space-x-8 px-6 pt-4">
+      <div className="mb-4 overflow-x-auto border-b border-gray-400">
+        <nav className="flex min-w-max space-x-5 px-1 pt-3 sm:space-x-8 sm:px-6 sm:pt-4">
           {["New", "Pending", "Approved", "Rejected"].map((tab) => (
             <button
               key={tab}
@@ -151,8 +153,8 @@ export default function PurchaseOrderListPage() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex gap-3">
+      <div className="mb-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:gap-3">
           <button
             onClick={() => setShowFilter(!showFilter)}
             className="bg-sky-500 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-sky-600 transition"
@@ -179,8 +181,8 @@ export default function PurchaseOrderListPage() {
           />
         </div>
 
-        <Link href="/finance/purchase/purchase-form">
-          <button className="bg-sky-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-sky-600 transition">
+        <Link href="/finance/purchase/purchase-form" className="w-full sm:w-auto">
+          <button className="min-h-10 w-full rounded-lg bg-sky-500 px-4 py-2 text-sm text-white transition hover:bg-sky-600 sm:w-auto">
             + Add
           </button>
         </Link>
@@ -199,83 +201,96 @@ export default function PurchaseOrderListPage() {
       />
 
       {/* Table */}
-      <div className="bg-white rounded-xl shadow-sm p-6 text-black">
-        <table className="w-full text-sm border-t border-slate-200">
-          <thead className="bg-slate-50">
-            <tr className="border-b">
-              <th className="text-left py-3 px-3 text-slate-900">Number</th>
-              <th className="text-left py-3 px-3 text-slate-900">Client Name</th>
-              <th className="text-left py-3 px-3 text-slate-900">Contact Name</th>
-              <th className="text-left py-3 px-3 text-slate-900">Summary</th>
-              <th className="text-left py-3 px-3 text-slate-900">Doc</th>
-              <th className="text-left py-3 px-3 text-slate-900">Status</th>
-              <th className="text-center py-3 px-3 text-slate-900">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr>
-                <td colSpan={7} className="text-center py-6 text-slate-400">Loading...</td>
-              </tr>
-            )}
-            {!isLoading && paginatedData.length === 0 && (
-              <tr>
-                <td colSpan={7} className="text-center py-6 text-slate-400">No data found</td>
-              </tr>
-            )}
-            {paginatedData.map((item) => (
-              <tr key={item.id} className="border-b hover:bg-slate-50 transition">
-                <td className="py-3 px-3">
+      <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
+        {isLoading ? (
+          <div className="flex min-h-48 items-center justify-center text-sm text-slate-500">
+            Loading...
+          </div>
+        ) : (
+          <ResponsiveTable<PurchaseOrderRow>
+            columns={[
+              {
+                header: "Number",
+                accessor: "number",
+                isPrimary: true,
+                render: (item) => (
                   <Link
                     href={`/finance/purchase/purchase-form?id=${item.id}`}
-                    className="text-blue-500 hover:text-blue-700"
+                    className="text-blue-500 hover:text-blue-700 hover:underline"
                   >
                     {item.number}
                   </Link>
-                </td>
-                <td className="py-3 px-3 font-medium text-slate-900">{item.clientName}</td>
-                <td className="py-3 px-3 text-slate-900">{item.contactName}</td>
-                <td className="py-3 px-3 text-slate-900">{item.summary}</td>
-                <td className="py-3 px-3">
-                  {item.attachment ? (
+                ),
+              },
+              { header: "Client Name", accessor: "clientName" },
+              { header: "Contact Name", accessor: "contactName" },
+              { header: "Summary", accessor: "summary" },
+              {
+                header: "Doc",
+                render: (item) =>
+                  item.attachment ? (
                     <button
-                      onClick={() => window.open(item.attachment!, "_blank")}
-                      className="text-red-600 hover:text-red-800 transition-colors"
-                      title="View Document"
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        window.open(item.attachment!, "_blank", "noopener,noreferrer");
+                      }}
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-red-600 transition-colors hover:text-red-800"
+                      title="View document"
+                      aria-label={`View document for ${item.number}`}
                     >
                       <FontAwesomeIcon icon={faFilePdf} size="lg" />
                     </button>
                   ) : (
                     <span className="text-gray-400">—</span>
-                  )}
-                </td>
-                <td className="py-3 px-3">
-                  <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                  ),
+              },
+              {
+                header: "Status",
+                render: (item) => (
+                  <span className="inline-flex rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700">
                     {item.status}
                   </span>
-                </td>
-                <td className="py-3 px-3">
-                  <div className="flex items-center justify-center gap-3">
+                ),
+              },
+              {
+                header: "Action",
+                render: (item) => (
+                  <div className="flex items-center justify-end gap-1">
                     <button
+                      type="button"
                       title="Edit"
-                      onClick={() => router.push(`/finance/purchase/purchase-form?id=${item.id}`)}
-                      className="text-sky-500 hover:text-sky-700 transition-colors"
+                      aria-label={`Edit ${item.number}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        router.push(`/finance/purchase/purchase-form?id=${item.id}`);
+                      }}
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-sky-500 transition-colors hover:text-sky-700"
                     >
                       <FontAwesomeIcon icon={faPenToSquare} size="lg" />
                     </button>
                     <button
+                      type="button"
                       title="Delete"
-                      onClick={() => setConfirmModal({ open: true, id: item.id })}
-                      className="text-red-500 hover:text-red-700 transition-colors"
+                      aria-label={`Delete ${item.number}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setConfirmModal({ open: true, id: item.id });
+                      }}
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-red-500 transition-colors hover:text-red-700"
                     >
                       <FontAwesomeIcon icon={faTrashCan} size="lg" />
                     </button>
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                ),
+              },
+            ]}
+            data={paginatedData}
+            keyAccessor={(item) => item.id}
+            tableBreakpoint="2xl"
+            emptyState={<EmptyState type="search" />}
+          />
+        )}
 
         <Pagination
           currentPage={currentPage}

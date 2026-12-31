@@ -108,11 +108,11 @@ export default function QuotationPage() {
       />
 
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4 sm:mb-6">
         <p className="text-sm text-slate-400">
           Finance / <span className="text-slate-600">Quotation</span>
         </p>
-        <h1 className="text-2xl font-semibold mt-1 text-black">Quotation</h1>
+        <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">Quotation</h1>
       </div>
 
       {/* Total */}
@@ -127,10 +127,10 @@ export default function QuotationPage() {
       </div>
 
       {/* Card */}
-      <div className="bg-white rounded-xl shadow-sm p-3 sm:p-6 text-black">
+      <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+        <div className="mb-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:gap-3">
             <button
               onClick={() => setShowFilter(!showFilter)}
               className="bg-sky-500 text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-sky-600 transition"
@@ -148,7 +148,7 @@ export default function QuotationPage() {
                   d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
                 />
               </svg>
-              <span className="hidden sm:inline">Filter</span>
+              <span>Filter</span>
               {filters.length > 0 && (
                 <span className="bg-white text-sky-500 rounded-full px-2 py-0.5 text-xs font-semibold">
                   {filters.length}
@@ -163,11 +163,11 @@ export default function QuotationPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-3">
             <button
               onClick={fetchQuotations}
               disabled={loading}
-              className="bg-gray-100 text-gray-700 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm flex items-center gap-2 hover:bg-gray-200 transition disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-700 transition hover:bg-gray-200 disabled:opacity-50 sm:flex-none sm:px-4 sm:text-sm"
             >
               <svg
                 className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
@@ -182,10 +182,10 @@ export default function QuotationPage() {
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-              <span className="hidden sm:inline">Refresh</span>
+              <span>Refresh</span>
             </button>
-            <Link href="/finance/quotation/quotation-form">
-              <button className="bg-sky-500 text-white px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm hover:bg-sky-600 transition whitespace-nowrap">
+            <Link href="/finance/quotation/quotation-form" className="flex-1 sm:flex-none">
+              <button className="min-h-10 w-full whitespace-nowrap rounded-lg bg-sky-500 px-3 py-2 text-xs text-white transition hover:bg-sky-600 sm:w-auto sm:px-4 sm:text-sm">
                 + Add
               </button>
             </Link>
@@ -205,7 +205,7 @@ export default function QuotationPage() {
         />
 
         {/* Table */}
-        <div className="-mx-3 sm:mx-0 mt-4">
+        <div className="mt-4 min-w-0">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="text-center">
@@ -256,7 +256,7 @@ export default function QuotationPage() {
                     <div className="flex gap-2 sm:gap-3">
                       <button
                         onClick={() => handleEdit(item.number)}
-                        className="text-sky-500 hover:text-sky-700 transition"
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center text-sky-500 transition hover:text-sky-700"
                         title="Edit quotation"
                       >
                         <svg
@@ -276,7 +276,7 @@ export default function QuotationPage() {
                       <button
                         onClick={() => handleDelete(item.number)}
                         disabled={isDeleting === item.number}
-                        className="text-red-500 hover:text-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center text-red-500 transition hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                         title="Delete quotation"
                       >
                         {isDeleting === item.number ? (
@@ -303,6 +303,7 @@ export default function QuotationPage() {
               ]}
               data={paginatedData}
               keyAccessor={(item) => item.number}
+              tableBreakpoint="2xl"
               emptyState={
                 search || filters.length > 0 ? (
                   <EmptyState type="search" />
