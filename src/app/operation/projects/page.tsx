@@ -176,11 +176,11 @@ export default function OperationProjectsPage() {
 
   return (
     <div className="text-slate-900">
-      <header className="mb-6">
+      <header className="mb-4 sm:mb-6">
         <p className="text-sm text-slate-400">
           Operation / <span className="text-slate-600">Projects</span>
         </p>
-        <h1 className="mt-1 text-2xl font-semibold text-slate-950">Projects</h1>
+        <h1 className="mt-1 text-xl font-semibold text-slate-950 sm:text-2xl">Projects</h1>
       </header>
 
       <section className="min-h-[400px] rounded-xl border border-slate-100 bg-white p-3 shadow-sm sm:p-4 md:p-6">
@@ -275,7 +275,7 @@ export default function OperationProjectsPage() {
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto 2xl:block">
           <table className="w-full min-w-[850px] border-collapse text-left text-sm">
             <thead>
               <tr className="bg-slate-50 text-xs font-medium text-slate-600">
@@ -391,6 +391,111 @@ export default function OperationProjectsPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="space-y-3 2xl:hidden">
+          {isLoading ? (
+            <div className="flex min-h-48 items-center justify-center gap-3 text-sm text-slate-500">
+              <span className="inline-block h-6 w-6 animate-spin rounded-full border-4 border-sky-500 border-t-transparent" />
+              Loading projects...
+            </div>
+          ) : error ? (
+            <div className="py-10 text-center">
+              <p className="font-medium text-red-600">{error}</p>
+              <button
+                type="button"
+                onClick={() => setRefreshKey((key) => key + 1)}
+                className="mt-3 text-sm font-medium text-sky-600 hover:text-sky-700"
+              >
+                Try again
+              </button>
+            </div>
+          ) : projects.length === 0 ? (
+            <div className="py-10 text-center">
+              <p className="font-medium text-slate-800">No projects available</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Projects recorded in the system will appear here.
+              </p>
+            </div>
+          ) : (
+            projects.map((project) => (
+              <article
+                key={project.id}
+                className="min-w-0 rounded-lg border border-slate-200 p-3 sm:p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs text-slate-500">{project.code}</p>
+                    <h2 className="mt-1 break-words font-semibold text-slate-900">
+                      {project.name}
+                    </h2>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${stageStyle(project.current_stages)}`}
+                  >
+                    {project.current_stages}
+                  </span>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-slate-100 pt-3 text-xs">
+                  <div className="min-w-0">
+                    <dt className="text-slate-400">Client</dt>
+                    <dd className="mt-0.5 truncate text-slate-700">
+                      {project.client_name || project.partner_name || "—"}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-slate-400">Location</dt>
+                    <dd className="mt-0.5 truncate text-slate-700">
+                      {project.location || "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Start Date</dt>
+                    <dd className="mt-0.5 text-slate-700">
+                      {formatDate(project.start_date)}
+                      {project.start_time && ` · ${project.start_time.slice(0, 5)}`}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="mt-3 flex items-center justify-end gap-2 border-t border-slate-100 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveProject(project);
+                      setModalMode("view");
+                    }}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                    aria-label={`View ${project.name}`}
+                  >
+                    <Eye size={15} />
+                    View
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveProject(project);
+                      setModalMode("edit");
+                    }}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-xs font-medium text-sky-700 hover:bg-sky-50"
+                    aria-label={`Edit ${project.name}`}
+                  >
+                    <Pencil size={15} />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingProjectId !== null}
+                    onClick={() => setProjectToDelete(project)}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
+                    aria-label={`Delete ${project.name}`}
+                  >
+                    <Trash2 size={15} />
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))
+          )}
         </div>
 
         {!isLoading && !error && totalItems > 0 && (

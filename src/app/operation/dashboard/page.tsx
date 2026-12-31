@@ -443,44 +443,76 @@ export default function OperationDashboardPage() {
             ) : recentActivities.length === 0 ? (
               <EmptyPanel message="No project, team, or document activity yet." />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[700px] text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600">
-                    <tr>
-                      <th className="px-3 py-2.5 font-medium">Reference</th>
-                      <th className="px-3 py-2.5 font-medium">Activity</th>
-                      <th className="px-3 py-2.5 font-medium">Team / Project</th>
-                      <th className="px-3 py-2.5 font-medium">Status</th>
-                      <th className="px-3 py-2.5 text-right font-medium">Time</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {recentActivities.map((activity) => (
-                      <tr key={activity.id}>
-                        <td className="whitespace-nowrap px-3 py-3 text-slate-500">
-                          {activity.reference}
-                        </td>
-                        <td className="max-w-[360px] truncate px-3 py-3 text-slate-700">
-                          {activity.activity}
-                        </td>
-                        <td className="max-w-[200px] truncate px-3 py-3 text-slate-600">
-                          {activity.team}
-                        </td>
-                        <td className="px-3 py-3">
-                          <span
-                            className={`inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${statusStyle(activity.status)}`}
-                          >
-                            {activity.status}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-3 text-right text-slate-500">
-                          {formatActivityTime(activity.timestamp)}
-                        </td>
+              <>
+                <div className="hidden overflow-x-auto 2xl:block">
+                  <table className="w-full min-w-[700px] text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-3 py-2.5 font-medium">Reference</th>
+                        <th className="px-3 py-2.5 font-medium">Activity</th>
+                        <th className="px-3 py-2.5 font-medium">Team / Project</th>
+                        <th className="px-3 py-2.5 font-medium">Status</th>
+                        <th className="px-3 py-2.5 text-right font-medium">Time</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {recentActivities.map((activity) => (
+                        <tr key={activity.id}>
+                          <td className="whitespace-nowrap px-3 py-3 text-slate-500">
+                            {activity.reference}
+                          </td>
+                          <td className="max-w-[360px] truncate px-3 py-3 text-slate-700">
+                            {activity.activity}
+                          </td>
+                          <td className="max-w-[200px] truncate px-3 py-3 text-slate-600">
+                            {activity.team}
+                          </td>
+                          <td className="px-3 py-3">
+                            <span
+                              className={`inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${statusStyle(activity.status)}`}
+                            >
+                              {activity.status}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3 text-right text-slate-500">
+                            {formatActivityTime(activity.timestamp)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="space-y-3 2xl:hidden">
+                  {recentActivities.map((activity) => (
+                    <article
+                      key={activity.id}
+                      className="min-w-0 rounded-lg border border-slate-200 p-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-slate-500">
+                            {activity.reference}
+                          </p>
+                          <p className="mt-1 break-words text-sm font-medium text-slate-800">
+                            {activity.activity}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-medium ${statusStyle(activity.status)}`}
+                        >
+                          {activity.status}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs text-slate-500">
+                        <span className="min-w-0 break-words">{activity.team}</span>
+                        <span className="shrink-0">
+                          {formatActivityTime(activity.timestamp)}
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
             )}
           </section>
         </>
