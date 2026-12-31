@@ -299,9 +299,9 @@ export default function PipelinesPage() {
           <p className="text-sm text-slate-400">
             Bizdev / <span className="text-slate-600">Pipelines</span>
           </p>
-          <h1 className="text-2xl font-semibold mt-1 text-black">Pipelines</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">Pipelines</h1>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+        <div className="rounded-xl bg-white p-3 shadow-sm sm:p-5 lg:p-6">
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
               <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4"></div>
@@ -320,9 +320,9 @@ export default function PipelinesPage() {
           <p className="text-sm text-slate-400">
             Bizdev / <span className="text-slate-600">Pipelines</span>
           </p>
-          <h1 className="text-2xl font-semibold mt-1 text-black">Pipelines</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">Pipelines</h1>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+        <div className="rounded-xl bg-white p-3 shadow-sm sm:p-5 lg:p-6">
           <div className="flex flex-col items-center justify-center py-12">
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
               <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -369,14 +369,14 @@ export default function PipelinesPage() {
           Bizdev / <span className="text-slate-600">Pipelines</span>
         </p>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h1 className="text-2xl font-semibold mt-1 text-black">Pipelines</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">Pipelines</h1>
           <div className="text-sm text-slate-500">
             Total: <span className="font-semibold text-slate-700">{leads.length}</span> leads
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+      <div className="min-w-0 rounded-xl bg-white p-3 shadow-sm sm:p-5 lg:p-6">
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
           {stages.map((stage) => {
             const count = activeStage === stage ? pagination.total_items : '-';
@@ -428,8 +428,8 @@ export default function PipelinesPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-4 flex flex-col h-full">
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12">
+          <div className="flex h-full flex-col xl:col-span-4">
             <div className="flex-1 space-y-2 mb-3">
               <div className="flex justify-center">
                 <button
@@ -517,10 +517,10 @@ export default function PipelinesPage() {
             />
           </div>
 
-          <div className="lg:col-span-8 space-y-4">
+          <div className="min-w-0 space-y-4 xl:col-span-8">
             {selectedLead ? (
               <>
-                <div className="border rounded-lg p-6 bg-white shadow-sm">
+                <div className="rounded-lg border bg-white p-3 shadow-sm sm:p-5 lg:p-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                     <div>
                       <label className="text-sm text-black block mb-2 font-semibold">STAGE</label>
@@ -564,8 +564,8 @@ export default function PipelinesPage() {
                   </div>
                 </div>
 
-                <div className="border rounded-lg p-6 bg-white shadow-sm">
-                  <div className="flex gap-4 sm:gap-6 border-b mb-6 overflow-x-auto">
+                <div className="rounded-lg border bg-white p-3 shadow-sm sm:p-5 lg:p-6">
+                  <div className="mb-6 flex gap-4 overflow-x-auto border-b sm:gap-6">
                     {['General Info', 'Quotation', 'Purchase Order', 'Invoice'].map((tab) => (
                       <button
                         key={tab}
@@ -581,14 +581,14 @@ export default function PipelinesPage() {
 
                   <div className="min-h-75">{renderRightDetail()}</div>
 
-                  <div className="flex justify-center gap-3 pt-6 border-t mt-6">
+                  <div className="mt-6 flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-center">
                     <button
-                      className="text-white px-6 py-2 rounded-lg hover:opacity-90 transition shadow-sm"
+                      className="min-h-11 w-full rounded-lg px-6 py-2 text-white shadow-sm transition hover:opacity-90 sm:w-auto"
                       style={{ backgroundColor: '#00A6FB' }}
                     >
                       Submit
                     </button>
-                    <button className="text-gray-700 px-6 py-2 border rounded-lg hover:bg-gray-50 transition">
+                    <button className="min-h-11 w-full rounded-lg border px-6 py-2 text-gray-700 transition hover:bg-gray-50 sm:w-auto">
                       Cancel
                     </button>
                   </div>

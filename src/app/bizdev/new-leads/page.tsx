@@ -288,10 +288,10 @@ export default function NewLeadsPage() {
           <p className="text-sm text-slate-400">
             Bizdev / <span className="text-slate-600">New Leads</span>
           </p>
-          <h1 className="text-2xl font-semibold mt-1 text-black">New Leads</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">New Leads</h1>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+        <div className="rounded-xl bg-white p-3 shadow-sm sm:p-5 lg:p-6">
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
               <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4"></div>
@@ -310,10 +310,10 @@ export default function NewLeadsPage() {
           <p className="text-sm text-slate-400">
             Bizdev / <span className="text-slate-600">New Leads</span>
           </p>
-          <h1 className="text-2xl font-semibold mt-1 text-black">New Leads</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">New Leads</h1>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+        <div className="rounded-xl bg-white p-3 shadow-sm sm:p-5 lg:p-6">
           <div className="flex flex-col items-center justify-center py-12">
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
               <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -360,14 +360,14 @@ export default function NewLeadsPage() {
           Bizdev / <span className="text-slate-600">New Leads</span>
         </p>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h1 className="text-2xl font-semibold mt-1 text-black">New Leads</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">New Leads</h1>
           <div className="text-sm text-slate-500">
             Total: <span className="font-semibold text-slate-700">{pagination.total_items}</span> leads
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 text-black">
+      <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div className="flex flex-wrap gap-2">
             <button
@@ -478,7 +478,7 @@ export default function NewLeadsPage() {
                 <div className="flex gap-3">
                   <button
                     onClick={(e) => { e.stopPropagation(); handleEdit(item.id) }}
-                    className="text-sky-500 hover:text-sky-700 transition"
+                    className="inline-flex min-h-10 min-w-10 items-center justify-center text-sky-500 transition hover:text-sky-700"
                     title="Edit lead"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -488,7 +488,7 @@ export default function NewLeadsPage() {
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDeleteClick(item.id, item.name) }}
                     disabled={isDeleting === item.id}
-                    className="text-red-500 hover:text-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex min-h-10 min-w-10 items-center justify-center text-red-500 transition hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                     title="Delete lead"
                   >
                     {isDeleting === item.id ? (
@@ -505,6 +505,7 @@ export default function NewLeadsPage() {
           ]}
           data={paginatedLeads}
           keyAccessor={(item) => item.id}
+          tableBreakpoint="2xl"
           showTopBorder={false}
           emptyState={
             search || filters.length > 0
