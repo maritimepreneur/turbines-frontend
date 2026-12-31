@@ -289,7 +289,7 @@ export default function SummaryPage() {
   if (isLoading && attendanceData.length === 0) {
     return (
       <div>
-        <div className="mb-6">
+        <div className="mb-4 sm:mb-6">
           <p className="text-sm text-slate-400">
             HR / <span className="text-slate-600">Attendance</span>
           </p>
@@ -357,8 +357,8 @@ export default function SummaryPage() {
         <p className="text-sm text-slate-400">
           HR / <span className="text-slate-600">Attendance</span>
         </p>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h1 className="text-2xl font-semibold mt-1 text-black">Attendance</h1>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <h1 className="mt-1 text-xl font-semibold text-black sm:text-2xl">Attendance</h1>
           <div className="text-sm text-slate-500">
             Total:{" "}
             <span className="font-semibold text-slate-700">
@@ -370,12 +370,12 @@ export default function SummaryPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-6 mb-6 border-b">
+      <div className="mb-4 flex max-w-full gap-4 overflow-x-auto border-b sm:mb-6 sm:gap-6">
         {TABS.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}
-            className={`pb-3 px-1 text-sm font-medium transition ${pathname === tab.href
+            className={`shrink-0 px-1 pb-3 text-sm font-medium transition ${pathname === tab.href
               ? "text-sky-600 border-b-2 border-sky-600"
               : "text-gray-500 hover:text-gray-700"
               }`}
@@ -385,12 +385,12 @@ export default function SummaryPage() {
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 text-black">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="flex flex-wrap gap-2">
+      <div className="rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
+        <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
               onClick={() => setShowFilter(!showFilter)}
-              className="bg-sky-500 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-sky-600 transition"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-sm text-white transition hover:bg-sky-600 sm:w-auto"
             >
               <svg
                 className="w-4 h-4"
@@ -423,7 +423,7 @@ export default function SummaryPage() {
           <button
             onClick={() => fetchAttendances()}
             disabled={isLoading}
-            className="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm hover:bg-slate-200 transition flex items-center gap-2 disabled:opacity-50"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-200 disabled:opacity-50 sm:w-auto"
             title="Refresh data"
           >
             <svg
@@ -455,6 +455,7 @@ export default function SummaryPage() {
         />
 
         <ResponsiveTable<EmployeeSummary>
+          tableBreakpoint="xl"
           columns={[
             {
               header: 'Employee Code',

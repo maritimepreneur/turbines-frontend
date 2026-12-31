@@ -109,16 +109,16 @@ export default function AbsentPage() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4 sm:mb-6">
         <p className="text-sm text-slate-400">
           HR / <span className="text-slate-600">Attendance</span>
         </p>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <h1 className="text-2xl font-semibold mt-1 text-black">Attendance</h1>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <h1 className="mt-1 text-xl font-semibold text-black sm:text-2xl">Attendance</h1>
           <button
             onClick={handleRefresh}
             disabled={isLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm w-fit"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-sm text-white transition-colors hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50 sm:w-fit"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             Refresh
@@ -127,12 +127,12 @@ export default function AbsentPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-6 mb-6 border-b">
+      <div className="mb-4 flex max-w-full gap-4 overflow-x-auto border-b sm:mb-6 sm:gap-6">
         {TABS.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}
-            className={`pb-3 px-1 text-sm font-medium transition ${pathname === tab.href
+            className={`shrink-0 px-1 pb-3 text-sm font-medium transition ${pathname === tab.href
               ? "text-sky-600 border-b-2 border-sky-600"
               : "text-gray-500 hover:text-gray-700"
               }`}
@@ -144,7 +144,7 @@ export default function AbsentPage() {
 
       {/* Loading State */}
       {isLoading && (
-        <div className="bg-white rounded-xl shadow-sm p-20 text-black">
+        <div className="rounded-xl bg-white p-8 text-black shadow-sm sm:p-20">
           <div className="flex flex-col items-center justify-center">
             <Loader2 className="w-12 h-12 text-sky-500 animate-spin mb-4" />
             <p className="text-slate-600">Loading absent employees...</p>
@@ -154,7 +154,7 @@ export default function AbsentPage() {
 
       {/* Error State */}
       {error && !isLoading && (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-black">
+        <div className="rounded-xl bg-white p-6 text-black shadow-sm sm:p-12">
           <div className="flex flex-col items-center text-center">
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
               <svg
@@ -187,7 +187,7 @@ export default function AbsentPage() {
 
       {/* Empty State */}
       {!isLoading && !error && absentEmployees.length === 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-16 text-black">
+        <div className="rounded-xl bg-white p-6 text-black shadow-sm sm:p-16">
           <div className="flex flex-col items-center text-center">
             <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-4">
               <svg
@@ -216,7 +216,7 @@ export default function AbsentPage() {
 
       {/* Employee Table */}
       {!isLoading && !error && absentEmployees.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-6 text-black">
+        <div className="rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
           <div className="mb-4 pb-4 border-b">
             <p className="text-sm text-slate-600">
               Total absent:{" "}
@@ -228,6 +228,7 @@ export default function AbsentPage() {
           </div>
 
           <ResponsiveTable<AbsentEmployee>
+            tableBreakpoint="xl"
             columns={[
               {
                 header: 'No',
