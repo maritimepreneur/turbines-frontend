@@ -2,11 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import axios from "axios";
-import { CalendarDays, ChevronDown, RefreshCw, Search, X } from "lucide-react";
 import {
+  CalendarDays,
+  ChevronDown,
+  Mail,
+  MessageCircle,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
+import {
+  formatApplicantNotificationReport,
   getTrainingCourseApplicants,
   scheduleTrainingCourseInterview,
   updateTrainingCourseApplicantStatus,
+  type ApplicantNotificationReport,
   type ApplicantPipelineStatus,
   type FormDataApplicant,
 } from "@/services/trainingCourseApplicantService";
@@ -104,6 +114,45 @@ function formatInterviewDateTime(value: string | null | undefined) {
   })} WIB`;
 }
 
+function getInterviewMessage(applicant: Applicant) {
+  return [
+    `Halo ${applicant.name},`,
+    "",
+    "Berikut detail interview Training Course Turbines:",
+    `Program: ${applicant.profile.pendaftaran || applicant.scholarship}`,
+    `Batch: ${applicant.batch}`,
+    `Tanggal & waktu: ${formatInterviewDateTime(applicant.profile.interview_datetime)}`,
+    `Pewawancara: ${applicant.profile.interviewer_name || "Belum ditentukan"}`,
+    "",
+    "Silakan cek atau login kembali ke akun Turbines Anda untuk informasi lebih lanjut.",
+  ].join("\n");
+}
+
+function getWhatsAppChatUrl(phone: string, message: string) {
+  let number = phone.replace(/\D/g, "");
+  if (number.startsWith("00")) {
+    number = number.slice(2);
+  } else if (number.startsWith("0")) {
+    number = `62${number.slice(1)}`;
+  } else if (!number.startsWith("62") && !phone.trim().startsWith("+")) {
+    number = `62${number}`;
+  }
+
+  if (!/^[1-9]\d{7,14}$/.test(number)) return null;
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+
+function getGmailComposeUrl(email: string, subject: string, message: string) {
+  const params = new URLSearchParams({
+    view: "cm",
+    fs: "1",
+    to: email,
+    su: subject,
+    body: message,
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
 function toLocalDateTimeInput(value: string | null | undefined) {
   if (!value) return "";
   const date = new Date(value);
@@ -129,6 +178,22 @@ export default function InterviewPage() {
   const [applicantsError, setApplicantsError] = useState("");
   const [batchError, setBatchError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [actionNotice, setActionNotice] = useState("");
+  const [isNotificationNoticeWarning, setIsNotificationNoticeWarning] = useState(false);
+
+  const showNotificationReport = (
+    report: ApplicantNotificationReport | undefined,
+  ) => {
+    const notice = formatApplicantNotificationReport(report);
+    setActionNotice(notice);
+    setIsNotificationNoticeWarning(
+      Boolean(
+        report &&
+          (report.email.status !== "sent" ||
+            report.whatsapp.status !== "sent"),
+      ),
+    );
+  };
 
   const loadApplicants = useCallback(async () => {
     setIsLoading(true);
@@ -198,14 +263,20 @@ export default function InterviewPage() {
       );
       setInterviewerName(applicant.profile.interviewer_name ?? "");
       setActionError("");
+      setActionNotice("");
       return;
     }
 
     const action = nextAction(applicant.status);
     setUpdatingApplicantId(applicant.id);
     setActionError("");
+    setActionNotice("");
     try {
-      await updateTrainingCourseApplicantStatus(applicant.id, action.nextStatus);
+      const notificationReport = await updateTrainingCourseApplicantStatus(
+        applicant.id,
+        action.nextStatus,
+      );
+      showNotificationReport(notificationReport);
       if (action.nextStatus === "Done") {
         setApplicants((current) => current.filter((item) => item.id !== applicant.id));
       } else {
@@ -237,18 +308,20 @@ export default function InterviewPage() {
 
     setUpdatingApplicantId(scheduleApplicant.id);
     setActionError("");
+    setActionNotice("");
     try {
-      const updatedRecord = await scheduleTrainingCourseInterview(
+      const updateResult = await scheduleTrainingCourseInterview(
         scheduleApplicant.id,
         {
           interview_datetime: selectedDate.toISOString(),
           interviewer_name: interviewerName.trim(),
         },
       );
-      const updatedApplicant = mapApplicant(updatedRecord);
+      const updatedApplicant = mapApplicant(updateResult.applicant);
       if (!updatedApplicant) {
         throw new Error("Data applicant tidak valid setelah jadwal disimpan.");
       }
+      showNotificationReport(updateResult.notifications);
       setApplicants((current) =>
         current.map((applicant) =>
           applicant.id === updatedApplicant.id ? updatedApplicant : applicant,
@@ -337,13 +410,31 @@ export default function InterviewPage() {
         </div>
       </header>
 
-      {(batchError || applicantsError || actionError) && (
+      {(batchError || applicantsError || actionError || actionNotice) && (
         <div className="mb-4 space-y-2">
           {[batchError, applicantsError, actionError].filter(Boolean).map((error) => (
             <p key={error} role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {error}
             </p>
           ))}
+          {actionNotice && (
+            <p
+              role="status"
+              className={`rounded-lg px-3 py-2 text-sm ${
+                isNotificationNoticeWarning
+                  ? "bg-amber-50 text-amber-800"
+                  : "bg-emerald-50 text-emerald-800"
+              }`}
+            >
+              {actionNotice}
+              {isNotificationNoticeWarning && (
+                <span className="mt-1 block">
+                  Untuk mengirim sekarang, gunakan tombol Email atau WhatsApp di
+                  baris peserta. Pendaftar harus menyetujui notifikasi WhatsApp.
+                </span>
+              )}
+            </p>
+          )}
         </div>
       )}
 
@@ -415,6 +506,24 @@ export default function InterviewPage() {
             <tbody>
               {filteredApplicants.map((applicant) => {
                 const action = nextAction(applicant.status);
+                const interviewMessage = getInterviewMessage(applicant);
+                const hasInterviewDetails = Boolean(
+                  applicant.profile.interview_datetime &&
+                    applicant.profile.interviewer_name,
+                );
+                const emailUrl =
+                  hasInterviewDetails && applicant.email.trim()
+                    ? getGmailComposeUrl(
+                        applicant.email,
+                        `Detail Interview Training Course - Batch ${applicant.batch}`,
+                        interviewMessage,
+                      )
+                    : null;
+                const whatsappUrl =
+                  hasInterviewDetails &&
+                  applicant.profile.whatsapp_notifications_opt_in
+                    ? getWhatsAppChatUrl(applicant.phone, interviewMessage)
+                    : null;
                 return (
                   <tr
                     key={applicant.id}
@@ -444,6 +553,56 @@ export default function InterviewPage() {
                     </td>
                     <td className="px-5 py-4 text-right sm:px-6">
                       <div className="flex flex-wrap justify-end gap-2">
+                        {emailUrl ? (
+                          <a
+                            href={emailUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Buka draft email interview untuk ${applicant.name}`}
+                            title="Buka draft email"
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-sky-300 hover:bg-sky-50"
+                          >
+                            <Mail size={14} />
+                            Email
+                          </a>
+                        ) : (
+                          <span
+                            title={
+                              hasInterviewDetails
+                                ? "Email pendaftar belum tersedia"
+                                : "Atur jadwal interview terlebih dahulu"
+                            }
+                            className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-400"
+                          >
+                            <Mail size={14} />
+                            Email
+                          </span>
+                        )}
+                        {whatsappUrl ? (
+                          <a
+                            href={whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Buka chat WhatsApp interview untuk ${applicant.name}`}
+                            title="Buka WhatsApp dengan pesan interview"
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800"
+                          >
+                            <MessageCircle size={14} />
+                            WhatsApp
+                          </a>
+                        ) : (
+                          <span
+                            title={
+                              !hasInterviewDetails
+                                ? "Atur jadwal interview terlebih dahulu"
+                                : "Pendaftar belum menyetujui notifikasi WhatsApp atau nomornya tidak valid"
+                            }
+                            className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-400"
+                          >
+                            <MessageCircle size={14} />
+                            WhatsApp
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedApplicant(applicant)}
@@ -559,6 +718,69 @@ export default function InterviewPage() {
                 </dd>
               </div>
             </dl>
+            <section className="border-t border-slate-100 bg-slate-50 px-4 py-4 sm:px-6">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Kirim detail interview
+              </h3>
+              {selectedApplicant.profile.interview_datetime &&
+              selectedApplicant.profile.interviewer_name ? (
+                <>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Pesan sudah diisi dengan jadwal dan nama pewawancara. Admin
+                    tinggal menekan tombol Kirim di aplikasi yang terbuka.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {selectedApplicant.email ? (
+                      <a
+                        href={getGmailComposeUrl(
+                          selectedApplicant.email,
+                          `Detail Interview Training Course - Batch ${selectedApplicant.batch}`,
+                          getInterviewMessage(selectedApplicant),
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:border-sky-300 hover:bg-sky-50"
+                      >
+                        <Mail size={16} />
+                        Buka Gmail
+                      </a>
+                    ) : (
+                      <span className="text-sm text-slate-500">
+                        Email pendaftar belum tersedia.
+                      </span>
+                    )}
+                    {getWhatsAppChatUrl(
+                      selectedApplicant.phone,
+                      getInterviewMessage(selectedApplicant),
+                    ) ? (
+                      <a
+                        href={
+                          getWhatsAppChatUrl(
+                            selectedApplicant.phone,
+                            getInterviewMessage(selectedApplicant),
+                          ) ?? undefined
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                      >
+                        <MessageCircle size={16} />
+                        Buka WhatsApp
+                      </a>
+                    ) : (
+                      <span className="text-sm text-slate-500">
+                        Nomor WhatsApp belum valid.
+                      </span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="mt-1 text-xs text-slate-600">
+                  Atur tanggal interview dan pewawancara terlebih dahulu agar
+                  pesan siap dikirim.
+                </p>
+              )}
+            </section>
             <footer className="flex justify-end border-t border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
               <button
                 type="button"
@@ -601,6 +823,7 @@ export default function InterviewPage() {
                 onClick={() => {
                   setScheduleApplicant(null);
                   setActionError("");
+                  setActionNotice("");
                 }}
                 disabled={updatingApplicantId === scheduleApplicant.id}
                 className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-50"
@@ -649,6 +872,7 @@ export default function InterviewPage() {
                   onClick={() => {
                     setScheduleApplicant(null);
                     setActionError("");
+                    setActionNotice("");
                   }}
                   disabled={updatingApplicantId === scheduleApplicant.id}
                   className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
