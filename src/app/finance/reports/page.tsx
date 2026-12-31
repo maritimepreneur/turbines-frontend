@@ -314,7 +314,7 @@ export default function FinanceReportsPage() {
           Finance / <span className="text-slate-600">Reports</span>
         </p>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h1 className="text-2xl font-semibold mt-1 text-black">Finance Reports</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">Finance Reports</h1>
           <div className="text-sm text-slate-500">
             Total Records: <span className="font-semibold text-slate-700">{filteredData.length}</span>
           </div>
@@ -322,25 +322,25 @@ export default function FinanceReportsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
           <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Invoiced</p>
-          <p className="text-xl font-bold text-slate-900 mt-1">{formatCurrency(summary.totalInvoiced)}</p>
+          <p className="mt-1 break-words text-lg font-bold text-slate-900 sm:text-xl">{formatCurrency(summary.totalInvoiced)}</p>
           <p className="text-xs text-sky-600 mt-1">All recorded invoices</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
           <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Payments Received</p>
-          <p className="text-xl font-bold text-green-600 mt-1">{formatCurrency(summary.totalPaid)}</p>
+          <p className="mt-1 break-words text-lg font-bold text-green-600 sm:text-xl">{formatCurrency(summary.totalPaid)}</p>
           <p className="text-xs text-slate-500 mt-1">Settled transactions</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
           <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Expenses</p>
-          <p className="text-xl font-bold text-rose-600 mt-1">{formatCurrency(summary.totalExpenses)}</p>
+          <p className="mt-1 break-words text-lg font-bold text-rose-600 sm:text-xl">{formatCurrency(summary.totalExpenses)}</p>
           <p className="text-xs text-slate-500 mt-1">Operational &amp; project costs</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
           <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Net Cashflow</p>
-          <p className={`text-xl font-bold mt-1 ${netCashflow >= 0 ? "text-emerald-600" : "text-red-600"}`}>
+          <p className={`mt-1 break-words text-lg font-bold sm:text-xl ${netCashflow >= 0 ? "text-emerald-600" : "text-red-600"}`}>
             {formatCurrency(netCashflow)}
           </p>
           <p className="text-xs text-slate-500 mt-1">Payments minus expenses</p>
@@ -348,7 +348,7 @@ export default function FinanceReportsPage() {
       </div>
 
       {/* Main Card */}
-      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 text-black">
+      <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
         {/* Category Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-4 mb-4">
           {(
@@ -376,7 +376,7 @@ export default function FinanceReportsPage() {
 
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
               onClick={() => setShowFilter(!showFilter)}
               className="bg-sky-500 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-sky-600 transition"
@@ -471,6 +471,7 @@ export default function FinanceReportsPage() {
               columns={[
                 {
                   header: "No",
+                  showOnMobile: false,
                   render: (_, index) => (currentPage - 1) * itemsPerPage + index + 1,
                 },
                 {
@@ -510,6 +511,7 @@ export default function FinanceReportsPage() {
               data={paginatedData}
               keyAccessor={(item) => item.uid}
               showTopBorder={false}
+              tableBreakpoint="2xl"
               emptyState={
                 search || filters.length > 0 ? (
                   <EmptyState type="search" />

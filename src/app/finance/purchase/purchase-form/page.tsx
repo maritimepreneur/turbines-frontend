@@ -251,8 +251,8 @@ export default function PurchaseOrderFormPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold mt-1 text-slate-900">Purchase Order</h1>
+      <div className="mb-4 sm:mb-6">
+        <h1 className="text-xl font-semibold mt-1 text-slate-900 sm:text-2xl">Purchase Order</h1>
         <p className="text-sm text-slate-400">
           <Link href="/finance/purchase" className="text-blue-600 hover:underline">
             Purchase Order
@@ -263,14 +263,14 @@ export default function PurchaseOrderFormPage() {
       </div>
 
       <div className="bg-white rounded-xl shadow-lg text-black">
-        <div className="p-6">
+        <div className="p-3 sm:p-5 lg:p-6">
           {isPageLoading ? (
             <p className="text-slate-400 text-sm">Loading...</p>
           ) : (
             <>
               {/* PO Number */}
-              <div className="flex items-center gap-4 mb-4">
-                <label className="text-xs font-semibold text-black w-32 flex-shrink-0">PO Number</label>
+              <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">PO Number</label>
                 <input
                   type="text"
                   value="(Auto-generated)"
@@ -280,8 +280,8 @@ export default function PurchaseOrderFormPage() {
               </div>
 
               {/* Client / Partner */}
-              <div className="flex items-center gap-4 mb-4">
-                <label className="text-xs font-semibold text-slate-900 w-32 flex-shrink-0">
+              <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                <label className="w-full text-xs font-semibold text-slate-900 sm:w-32 sm:flex-shrink-0">
                   Client Name <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -299,8 +299,8 @@ export default function PurchaseOrderFormPage() {
               </div>
 
               {/* Contact */}
-              <div className="flex items-center gap-4 mb-4">
-                <label className="text-xs font-semibold text-slate-900 w-32 flex-shrink-0">
+              <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                <label className="w-full text-xs font-semibold text-slate-900 sm:w-32 sm:flex-shrink-0">
                   Contact <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -325,8 +325,8 @@ export default function PurchaseOrderFormPage() {
               </div>
 
               {/* Quotation */}
-              <div className="flex items-center gap-4 mb-4">
-                <label className="text-xs font-semibold text-slate-900 w-32 flex-shrink-0">
+              <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                <label className="w-full text-xs font-semibold text-slate-900 sm:w-32 sm:flex-shrink-0">
                   Quotation <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -344,8 +344,8 @@ export default function PurchaseOrderFormPage() {
               </div>
 
               {/* Type */}
-              <div className="flex items-center gap-4 mb-4">
-                <label className="text-xs font-semibold text-slate-900 w-32 flex-shrink-0">
+              <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                <label className="w-full text-xs font-semibold text-slate-900 sm:w-32 sm:flex-shrink-0">
                   Type <span className="text-red-500">*</span>
                 </label>
                 <select
@@ -360,7 +360,7 @@ export default function PurchaseOrderFormPage() {
               </div>
 
               {/* Attachment */}
-              <div className="flex items-center gap-3 mb-2">
+              <div className="mb-2 flex flex-wrap items-center gap-3">
                 <h2 className="text-sm font-semibold text-slate-900">Attachment</h2>
                 <button
                   type="button"
@@ -382,16 +382,16 @@ export default function PurchaseOrderFormPage() {
               )}
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-2 mt-6">
-                <Link href="/finance/purchase">
-                  <button className="px-3 py-1 text-xs bg-gray-500 text-white rounded hover:bg-gray-600">
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <Link href="/finance/purchase" className="w-full sm:w-auto">
+                  <button className="min-h-10 w-full rounded bg-gray-500 px-3 py-1 text-xs text-white hover:bg-gray-600 sm:w-auto">
                     Cancel
                   </button>
                 </Link>
                 <button
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="px-3 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-10 w-full rounded bg-green-500 px-3 py-1 text-xs text-white hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {submitting ? "Submitting..." : "Submit"}
                 </button>

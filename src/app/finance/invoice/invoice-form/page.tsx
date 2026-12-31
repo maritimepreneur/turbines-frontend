@@ -242,8 +242,8 @@ export default function InvoiceFormPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold mt-1 text-black">
+      <div className="mb-4 sm:mb-6">
+        <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">
           {isEditMode ? "Edit Invoice" : "Invoice Form"}
         </h1>
         <p className="text-sm text-slate-400">
@@ -259,7 +259,7 @@ export default function InvoiceFormPage() {
 
       <form onSubmit={handleSubmit}>
         <div className="bg-white rounded-xl shadow-lg text-black">
-          <div className="p-6">
+          <div className="p-3 sm:p-5 lg:p-6">
             {pageLoading ? (
               <p className="text-sm text-slate-400">Loading invoice data...</p>
             ) : (
@@ -284,8 +284,8 @@ export default function InvoiceFormPage() {
                 )}
 
                 <div className="mb-8">
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Number
                     </label>
                     <input
@@ -296,8 +296,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Purchase Order <span className="text-red-500">*</span>
                     </label>
                     <select
@@ -322,8 +322,8 @@ export default function InvoiceFormPage() {
                     </select>
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Partner
                     </label>
                     <input
@@ -334,8 +334,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Contact
                     </label>
                     <input
@@ -346,8 +346,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Period <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -360,8 +360,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Due Date <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -374,8 +374,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Billed Amount
                     </label>
                     <input
@@ -386,8 +386,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Total Amount
                     </label>
                     <input
@@ -398,8 +398,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       VAT (11%)
                     </label>
                     <input
@@ -410,8 +410,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       PPH (2.5%)
                     </label>
                     <input
@@ -422,8 +422,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Overheads
                     </label>
                     <input
@@ -436,8 +436,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Discount
                     </label>
                     <input
@@ -450,8 +450,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Grand Total
                     </label>
                     <input
@@ -462,8 +462,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Payment Details <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -477,8 +477,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Agreement Letter <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -492,8 +492,8 @@ export default function InvoiceFormPage() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-4 mb-4">
-                    <label className="text-xs font-semibold text-black w-32 flex-shrink-0">
+                  <div className="flex flex-col items-stretch gap-1 mb-4 sm:flex-row sm:items-center sm:gap-4">
+                    <label className="w-full text-xs font-semibold text-black sm:w-32 sm:flex-shrink-0">
                       Notes
                     </label>
                     <input
@@ -506,11 +506,11 @@ export default function InvoiceFormPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 mt-6">
-                  <Link href="/finance/invoice">
+                <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                  <Link href="/finance/invoice" className="w-full sm:w-auto">
                     <button
                       type="button"
-                      className="px-3 py-1 text-xs bg-gray-500 text-white rounded hover:bg-gray-600"
+                      className="min-h-10 w-full rounded bg-gray-500 px-3 py-1 text-xs text-white hover:bg-gray-600 sm:w-auto"
                     >
                       Cancel
                     </button>
@@ -518,7 +518,7 @@ export default function InvoiceFormPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-3 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 disabled:bg-gray-400"
+                    className="min-h-10 w-full rounded bg-green-500 px-3 py-1 text-xs text-white hover:bg-green-600 disabled:bg-gray-400 sm:w-auto"
                   >
                     {loading ? "Submitting..." : isEditMode ? "Update" : "Submit"}
                   </button>
