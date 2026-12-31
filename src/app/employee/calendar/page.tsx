@@ -472,13 +472,13 @@ export default function CalendarPage() {
     <div className="min-h-screen bg-slate-50">
 
       {/* ===== Top Header ===== */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
+      <div className="mb-4 flex min-w-0 flex-col gap-3 sm:mb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-800">Workspace Calendar</h1>
           <p className="text-xs sm:text-sm text-slate-400">Manage your schedule and daily tasks</p>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-4 flex-wrap">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-4">
           <h2 className="text-base sm:text-xl font-semibold text-slate-700">
             {MONTH_NAMES[currentDate.getMonth()].slice(0, 3)} {currentDate.getFullYear()}
           </h2>
@@ -522,8 +522,8 @@ export default function CalendarPage() {
           <div className="grid grid-cols-7 border-b border-slate-200">
             {DAYS_OF_WEEK.map((day, i) => (
               <div key={day} className="py-2 sm:py-3 text-center text-[9px] sm:text-xs font-bold text-slate-400 tracking-widest uppercase">
-                <span className="hidden sm:inline">{day}</span>
-                <span className="sm:hidden">{DAYS_OF_WEEK_SHORT[i]}</span>
+                <span className="hidden xl:inline">{day}</span>
+                <span className="xl:hidden">{DAYS_OF_WEEK_SHORT[i]}</span>
               </div>
             ))}
           </div>
@@ -557,7 +557,7 @@ export default function CalendarPage() {
                     if (day.month === 'next') goToNextMonth();
                   }}
                   className={`
-                    relative min-h-[56px] sm:min-h-[90px] md:min-h-[100px] p-1.5 sm:p-2.5
+                    relative min-h-[52px] p-1 sm:min-h-[76px] sm:p-1.5 xl:min-h-[100px] xl:p-2.5
                     border-b border-r border-slate-100 text-left transition-colors
                     hover:bg-slate-50 group
                     ${!isCurrentMonth ? 'bg-slate-50/60' : hasHoliday ? 'bg-red-50/40' : 'bg-white'}
@@ -576,7 +576,7 @@ export default function CalendarPage() {
 
                   {/* Mobile: dots */}
                   {hasEvent && (
-                    <div className="flex gap-0.5 mt-1 sm:hidden flex-wrap">
+                    <div className="mt-1 flex flex-wrap gap-0.5 xl:hidden">
                       {dayHolidays.slice(0, 1).map((h) => (
                         <span key={h.id} className="w-1.5 h-1.5 rounded-full bg-red-500" />
                       ))}
@@ -585,9 +585,9 @@ export default function CalendarPage() {
                   )}
 
                   {/* Desktop: badges */}
-                  <div className="mt-1 hidden sm:flex flex-col gap-0.5">
+                  <div className="mt-1 hidden flex-col gap-0.5 xl:flex">
                     {dayHolidays.slice(0, 1).map((h) => (
-                      <span key={h.id} className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md ${BADGE_COLORS['Holiday']}`}>
+                      <span key={h.id} className={`inline-block truncate text-[10px] font-semibold px-2 py-0.5 rounded-md ${BADGE_COLORS['Holiday']}`}>
                         {h.title.length > 14 ? h.title.slice(0, 14) + '…' : h.title}
                       </span>
                     ))}
@@ -613,7 +613,7 @@ export default function CalendarPage() {
         </div>
 
         {/* ===== Desktop Sidebar ===== */}
-        <div className="hidden lg:block w-[310px] flex-shrink-0">
+        <div className="hidden w-[310px] shrink-0 lg:block">
           <SidebarContent />
         </div>
       </div>

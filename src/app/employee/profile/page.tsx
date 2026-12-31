@@ -322,8 +322,8 @@ export default function EmployeeProfilePage() {
     if (isLoading) {
         return (
             <div>
-                <div className="mb-6">
-                    <h1 className="text-2xl font-semibold text-black">Employee Profile</h1>
+                <div className="mb-4 sm:mb-6">
+                    <h1 className="text-xl font-semibold text-black sm:text-2xl">Employee Profile</h1>
                     <p className="text-sm text-slate-400 mt-1">Update your professional and personal identity.</p>
                 </div>
 
@@ -341,60 +341,40 @@ export default function EmployeeProfilePage() {
 
     return (
         <div>
-            <div className="mb-6">
-                <h1 className="text-2xl font-semibold text-black">Employee Profile</h1>
+            <div className="mb-4 sm:mb-6">
+                <h1 className="text-xl font-semibold text-black sm:text-2xl">Employee Profile</h1>
                 <p className="text-sm text-slate-400 mt-1">Update your professional and personal identity.</p>
             </div>
 
             <form onSubmit={handleSubmit}>
 
-                <div className="bg-white rounded-xl shadow-sm p-6 text-black">
+                <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
                     {successMessage && (
-                        <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-3">
+                        <div className="mb-6 flex min-w-0 items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-3 sm:p-4">
                             <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span className="text-green-700">{successMessage}</span>
+                            <span className="min-w-0 break-words text-green-700">{successMessage}</span>
                         </div>
                     )}
 
                     {error && (
-                        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center gap-3">
+                        <div className="mb-6 flex min-w-0 items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-3 sm:p-4">
                             <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span className="text-red-700">{error}</span>
+                            <span className="min-w-0 break-words text-red-700">{error}</span>
                         </div>
                     )}
 
-                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-8">
+                    <div className="mb-6 sm:mb-8">
                         <h2 className="text-xl font-semibold text-black border-l-4 border-emerald-500 pl-3">Profile Detail</h2>
-
-                        <button
-                            type="submit"
-                            disabled={isSaving}
-                            className="bg-indigo-600 text-white px-6 py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 w-fit"
-                        >
-                            {isSaving ? (
-                                <>
-                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    Saving...
-                                </>
-                            ) : (
-                                <>
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                    </svg>
-                                    Save Changes
-                                </>
-                            )}
-                        </button>
                     </div>
 
-                    <div className="mb-8 flex justify-center">
+                    <div className="mb-6 flex justify-center sm:mb-8">
                         <div className="text-center">
                             <div className="relative inline-block">
-                                <div className="w-32 h-32 rounded-full bg-slate-100 flex items-center justify-center overflow-hidden border-4 border-slate-200">
+                                <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-slate-200 bg-slate-100 sm:h-32 sm:w-32">
                                     {imagePreview ? (
                                         <img src={imagePreview} alt="Profile" className="w-full h-full object-cover" />
                                     ) : (
@@ -423,7 +403,7 @@ export default function EmployeeProfilePage() {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                    <div className="mb-6 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
                         <div>
                             <label className="block text-xs font-medium text-slate-500 uppercase mb-2">
                                 Full Name <span className="text-red-500">*</span>
@@ -525,7 +505,7 @@ export default function EmployeeProfilePage() {
                             Personal Information
                         </h3>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 2xl:grid-cols-3">
                             <div>
                                 <label className="block text-xs font-medium text-slate-500 uppercase mb-2">Place of Birth</label>
                                 <input
@@ -648,7 +628,7 @@ export default function EmployeeProfilePage() {
                             Address Information
                         </h3>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
                             <div>
                                 <label className="block text-xs font-medium text-slate-500 uppercase mb-2">Current Address</label>
                                 <textarea
@@ -673,6 +653,28 @@ export default function EmployeeProfilePage() {
                                 />
                             </div>
                         </div>
+                    </div>
+
+                    <div className="mt-6 flex justify-end border-t border-slate-200 pt-6">
+                        <button
+                            type="submit"
+                            disabled={isSaving}
+                            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-fit"
+                        >
+                            {isSaving ? (
+                                <>
+                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                    Saving...
+                                </>
+                            ) : (
+                                <>
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    Save Changes
+                                </>
+                            )}
+                        </button>
                     </div>
                 </div>
             </form>
