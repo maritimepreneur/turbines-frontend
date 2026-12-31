@@ -151,7 +151,7 @@ export default function OperationTeamsPage() {
           <p className="text-sm text-slate-400">
             Operation / <span className="text-slate-600">Teams</span>
           </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-950">Teams</h1>
+          <h1 className="mt-1 text-xl font-semibold text-slate-950 sm:text-2xl">Teams</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <StatChip icon={<Users size={14} />} value={teams.length} label="Teams" />
@@ -188,12 +188,12 @@ export default function OperationTeamsPage() {
               />
             </label>
           </div>
-          <div className="flex gap-2">
+          <div className="flex w-full gap-2 sm:w-auto">
             <button
               type="button"
               onClick={refreshTeams}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50 sm:flex-none"
             >
               <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
               Refresh
@@ -201,7 +201,7 @@ export default function OperationTeamsPage() {
             <button
               type="button"
               onClick={() => setFormTeam(null)}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-sm font-medium text-white hover:bg-sky-600 sm:flex-none"
             >
               <Plus size={16} />
               Add
@@ -282,7 +282,7 @@ export default function OperationTeamsPage() {
                   {team.status}
                 </span>
               </div>
-              <h2 className="mt-2 font-semibold text-slate-950">{team.name}</h2>
+              <h2 className="mt-2 break-words font-semibold text-slate-950">{team.name}</h2>
               <p className="text-xs text-slate-500">{team.division}</p>
 
               <div className="my-4 border-t border-slate-100 pt-3">
@@ -373,7 +373,7 @@ export default function OperationTeamsPage() {
       {notice && (
         <div
           role={notice.type === "error" ? "alert" : "status"}
-          className={`fixed right-5 top-5 z-50 rounded-lg border bg-white px-4 py-3 text-sm shadow-lg ${
+          className={`fixed left-3 right-3 top-20 z-50 rounded-lg border bg-white px-4 py-3 text-sm shadow-lg sm:left-auto sm:right-5 sm:top-5 ${
             notice.type === "error"
               ? "border-red-200 text-red-700"
               : "border-emerald-200 text-emerald-700"
@@ -431,7 +431,7 @@ function TeamDetailsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="team-details-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[90vh] sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -456,7 +456,7 @@ function TeamDetailsModal({
           </button>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-4 text-sm">
+        <dl className="mt-5 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2 sm:p-4">
           <div>
             <dt className="text-xs text-slate-500">Status</dt>
             <dd className="mt-1 font-medium text-slate-800">{team.status}</dd>
@@ -467,7 +467,7 @@ function TeamDetailsModal({
               {team.project_name || "No project assigned"}
             </dd>
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <dt className="text-xs text-slate-500">Team Lead</dt>
             <dd className="mt-1 font-medium text-slate-800">
               {team.team_lead_name || "—"}
@@ -651,7 +651,7 @@ function TeamFormModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="team-form-title"
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[92vh] sm:p-6"
       >
         <div className="mb-5 flex items-center justify-between">
           <div>

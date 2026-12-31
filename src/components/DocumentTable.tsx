@@ -282,7 +282,7 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
     }
 
     return (
-        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 text-black">
+        <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
             <ConfirmationModal
                 isOpen={showDeleteModal}
                 onClose={() => setShowDeleteModal(false)}
@@ -302,8 +302,8 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
                 type={notification.type}
             />
 
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-                <div className="flex flex-wrap gap-2">
+            <div className="mb-4 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
                     <button
                         onClick={() => setShowFilter(!showFilter)}
                         className="bg-sky-500 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-sky-600 transition"
@@ -326,11 +326,11 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
                     />
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex w-full gap-2 sm:w-auto">
                     <button
                         onClick={() => fetchDocuments()}
                         disabled={isLoading}
-                        className="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm hover:bg-slate-200 transition flex items-center gap-2 disabled:opacity-50"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-200 disabled:opacity-50 sm:flex-none"
                         title="Refresh data"
                     >
                         <svg className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -341,7 +341,7 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
 
                     <button
                         onClick={handleAdd}
-                        className="bg-sky-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-sky-600 transition"
+                        className="min-h-10 flex-1 rounded-lg bg-sky-500 px-4 py-2 text-sm text-white transition hover:bg-sky-600 sm:flex-none"
                     >
                         + Add
                     </button>
@@ -383,6 +383,7 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
                         },
                         {
                             header: 'URL',
+                            showOnMobile: false,
                             render: (doc) => doc.url
                                 ? (
                                     <a
@@ -401,17 +402,20 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
                         },
                         {
                             header: 'Description',
+                            showOnMobile: false,
                             render: (doc) => doc.description
                                 ? <span className="text-xs text-slate-600 line-clamp-2 max-w-[200px]" title={doc.description}>{doc.description}</span>
                                 : <span className="text-slate-300">—</span>,
                         },
                         {
                             header: 'Project ID',
+                            showOnMobile: false,
                             render: (doc) => doc.project_id ? `#${doc.project_id}` : <span className="text-slate-300">-</span>,
                             cellClassName: 'text-slate-600',
                         },
                         {
                             header: 'Quotation ID',
+                            showOnMobile: false,
                             render: (doc) => doc.quotation_id ? `#${doc.quotation_id}` : <span className="text-slate-300">-</span>,
                             cellClassName: 'text-slate-600',
                         },
@@ -445,6 +449,7 @@ export default function DocumentTable({ moduleId }: DocumentTableProps) {
                     data={displayData}
                     keyAccessor={(doc) => doc.id}
                     showTopBorder={false}
+                    tableBreakpoint="2xl"
                     emptyState={
                         search || filters.some(f => f.value)
                             ? <EmptyState type="search" />

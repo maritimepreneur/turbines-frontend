@@ -70,7 +70,7 @@ export function ResponsiveTable<T>({
     const mobileColumns = columns.filter((col) => col.showOnMobile !== false)
     const primaryCol = columns.find((col) => col.isPrimary)
     const actionCol = columns.find(
-        (col) => col.header.toLowerCase() === "action"
+        (col) => ["action", "actions"].includes(col.header.toLowerCase())
     )
     const detailCols = mobileColumns.filter(
         (col) => !col.isPrimary && col.header.toLowerCase() !== "action"
