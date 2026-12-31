@@ -76,15 +76,15 @@ export default function AgreementsPage() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-4 sm:mb-6">
         <p className="text-sm text-slate-400">
           Bizdev / <span className="text-slate-600">Agreements</span>
         </p>
-        <h1 className="text-2xl font-semibold mt-1 text-black">Agreements</h1>
+        <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">Agreements</h1>
       </div>
 
       {/* Card */}
-      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 text-black">
+      <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div className="flex flex-wrap gap-2">
@@ -157,6 +157,7 @@ export default function AgreementsPage() {
             ]}
             data={paginatedData}
             keyAccessor={(item: any) => item.id}
+            tableBreakpoint="2xl"
             emptyState={search || filters.length > 0 ? <EmptyState type="search" /> : <EmptyState title="No data found" />}
           />
         </div>

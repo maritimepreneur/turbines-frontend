@@ -427,15 +427,15 @@ function ContactListContent() {
       <ConfirmationModal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} onConfirm={handleConfirmDelete} title="Delete Contact" message={`Are you sure you want to delete "${contactToDelete?.name}"?`} confirmText="Delete" cancelText="Cancel" type="reject" />
       <NotificationModal isOpen={notification.isOpen} onClose={() => setNotification(prev => ({ ...prev, isOpen: false }))} title={notification.title} message={notification.message} type={notification.type} />
 
-      <div className="mb-6">
+      <div className="mb-4 sm:mb-6">
         <p className="text-sm text-slate-400">Bizdev / <span className="text-slate-600">Contact List</span></p>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-          <h1 className="text-2xl font-semibold mt-1 text-black">Contact List</h1>
+          <h1 className="text-xl font-semibold mt-1 text-black sm:text-2xl">Contact List</h1>
           <div className="text-sm text-slate-500">Total: <span className="font-semibold text-slate-700">{pagination.total_items}</span> contacts</div>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6 text-black">
+      <div className="min-w-0 rounded-xl bg-white p-3 text-black shadow-sm sm:p-5 lg:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setShowFilter(!showFilter)} className="bg-sky-500 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-sky-600 transition">
@@ -578,6 +578,7 @@ function ContactListContent() {
             ]}
             data={paginatedContacts}
             keyAccessor={(item) => item.id}
+            tableBreakpoint="2xl"
             showTopBorder={false}
             emptyState={search || filters.length > 0 ? <EmptyState type="search" /> : <EmptyState title="No contacts data available" description="Click '+ Add' to create a new contact" />}
           />
