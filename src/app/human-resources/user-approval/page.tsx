@@ -17,19 +17,31 @@ interface PendingUser {
   } | null;
 }
 
+interface CustomRole {
+  id: number;
+  name: string;
+  is_active: boolean;
+}
+
 export default function UserApprovalPage() {
   const [users, setUsers] = useState<PendingUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [roles, setRoles] = useState<CustomRole[]>([]);
+  const [selectedRoles, setSelectedRoles] = useState<Record<number, string>>({});
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const response = await axiosInstance.get("/api/auth/employee-approvals");
-      setUsers(response.data.data || []);
+      const [usersResponse, rolesResponse] = await Promise.all([
+        axiosInstance.get("/api/auth/employee-approvals"),
+        axiosInstance.get("/api/roles"),
+      ]);
+      setUsers(usersResponse.data.data || []);
+      setRoles((rolesResponse.data.data || []).filter((role: CustomRole) => role.is_active));
     } catch (fetchError) {
       setError(axios.isAxiosError(fetchError)
         ? fetchError.response?.data?.message || "Gagal memuat pendaftaran"
@@ -50,6 +62,13 @@ export default function UserApprovalPage() {
     try {
       const response = await axiosInstance.post(
         `/api/auth/employee-approvals/${userId}/${action}`,
+        action === "approve"
+          ? {
+              custom_role_id: selectedRoles[userId]
+                ? Number(selectedRoles[userId])
+                : null,
+            }
+          : {},
       );
       setNotice(response.data.message);
       await fetchUsers();
@@ -89,6 +108,24 @@ export default function UserApprovalPage() {
                   </p>
                 </div>
                 <div className="flex gap-2">
+                  {pendingUser.approval_status && (
+                    <select
+                      value={selectedRoles[pendingUser.id] || ""}
+                      onChange={(event) =>
+                        setSelectedRoles((current) => ({
+                          ...current,
+                          [pendingUser.id]: event.target.value,
+                        }))
+                      }
+                      aria-label="Pilih custom role"
+                      className="rounded-lg border border-slate-200 px-2 py-2 text-sm"
+                    >
+                      <option value="">Gunakan role lama</option>
+                      {roles.map((role) => (
+                        <option key={role.id} value={role.id}>{role.name}</option>
+                      ))}
+                    </select>
+                  )}
                   <button
                     type="button"
                     disabled={actionId === pendingUser.id}

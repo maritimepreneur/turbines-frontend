@@ -81,6 +81,10 @@ export default function EmployeeListPage() {
     null,
   );
   const [sameAddress, setSameAddress] = useState(false);
+  const [customRoles, setCustomRoles] = useState<
+    { id: number; name: string; is_active: boolean }[]
+  >([]);
+  const [customRoleId, setCustomRoleId] = useState("");
 
   const fetchEmployees = useCallback(async () => {
     setIsLoading(true);
@@ -97,6 +101,13 @@ export default function EmployeeListPage() {
   useEffect(() => {
     void fetchEmployees();
   }, [fetchEmployees]);
+
+  useEffect(() => {
+    employeeService
+      .getCustomRoles()
+      .then(setCustomRoles)
+      .catch(() => setCustomRoles([]));
+  }, []);
 
   const departments = useMemo(
     () =>
@@ -183,6 +194,7 @@ export default function EmployeeListPage() {
       role: value("role"),
       account_role: accountRole,
       password: String(formData.get("password") ?? ""),
+      custom_role_id: customRoleId ? Number(customRoleId) : undefined,
     };
 
     setIsSaving(true);
@@ -627,6 +639,19 @@ export default function EmployeeListPage() {
                 ]}
                 required
               />
+              <label className="text-xs font-semibold text-slate-700">
+                Custom role (optional)
+                <select
+                  value={customRoleId}
+                  onChange={(event) => setCustomRoleId(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal"
+                >
+                  <option value="">Gunakan role lama</option>
+                  {customRoles.filter((role) => role.is_active).map((role) => (
+                    <option key={role.id} value={role.id}>{role.name}</option>
+                  ))}
+                </select>
+              </label>
               <p className="text-xs text-slate-500 sm:col-span-2">
                 Login username uses the employee ID (EMP-xxxx), not the name or
                 nickname. Finance access shows the Finance and Employee dashboard

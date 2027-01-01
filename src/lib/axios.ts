@@ -141,6 +141,9 @@ axiosInstance.interceptors.response.use(
       if (newRefreshToken) {
         Cookies.set('refresh_token', newRefreshToken, { expires: 7, sameSite: 'Strict' });
       }
+      if (data.data?.user) {
+        Cookies.set('user', JSON.stringify(data.data.user), { expires: 1, sameSite: 'Strict' });
+      }
 
       // Jangan simpan token di default headers (anti-pattern, bisa stuck dengan token lama)
       // Token selalu dibaca fresh dari cookie di request interceptor di atas

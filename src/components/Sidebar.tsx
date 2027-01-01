@@ -34,7 +34,7 @@ import {
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const searchParams = useSearchParams();
   const moduleFromQuery = searchParams.get("module");
@@ -83,15 +83,30 @@ export default function Sidebar() {
           ),
       );
     }
-    if (role === "EMPLOYEE") {
-      return MENU_ITEMS.filter((item) => item.module === "employee");
-    }
-    const roleMenuItems =
-      role === "ADMIN"
-        ? MENU_ITEMS.filter(
-            (item) => item.href !== "/training-course/scholarships",
+    if (role === "ADMIN") {
+      const roleMenuItems = MENU_ITEMS.filter(
+        (item) => item.href !== "/training-course/scholarships",
+      );
+      return currentActiveModule
+        ? roleMenuItems.filter(
+            (item) => item.module === "common" || item.module === currentActiveModule,
           )
-        : MENU_ITEMS;
+        : roleMenuItems;
+    }
+
+    const modulePermission: Record<string, string[]> = {
+      bizdev: ["bizdev.view", "bizdev.manage"],
+      finance: ["finance.view", "finance.manage"],
+      operation: ["operation.view", "operation.manage"],
+      "human-resources": ["hr.view", "hr.manage", "users.approve", "roles.manage"],
+      "training-course": ["training.view", "training.manage", "training.interview"],
+      employee: ["employee.self"],
+    };
+    const roleMenuItems = MENU_ITEMS.filter(
+      (item) =>
+        item.module === "common" ||
+        hasPermission(...(modulePermission[item.module] || [])),
+    );
     if (currentActiveModule) {
       return roleMenuItems.filter(
         (item) =>
@@ -104,7 +119,7 @@ export default function Sidebar() {
       );
     }
     return roleMenuItems;
-  }, [currentActiveModule, pathname, user?.role]);
+  }, [currentActiveModule, hasPermission, pathname, user?.role]);
 
   return (
     <>
@@ -455,6 +470,12 @@ const MENU_ITEMS = [
     label: "User Approval",
     href: "/human-resources/user-approval",
     icon: <CheckCircle size={18} />,
+    module: "human-resources",
+  },
+  {
+    label: "Role & Akses",
+    href: "/human-resources/role-management",
+    icon: <Settings size={18} />,
     module: "human-resources",
   },
 
