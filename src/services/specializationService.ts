@@ -27,6 +27,21 @@ export async function getSpecializations(): Promise<SpecializationProgram[]> {
   return response.data.data || [];
 }
 
+export async function getSpecializationPrice(specializationId: number): Promise<number | null> {
+  const response = await axiosInstance.get<{ data: { price: number | null } }>(
+    `/api/specializations/${specializationId}/price`,
+  );
+  return response.data.data.price;
+}
+
+export async function saveSpecializationPrice(specializationId: number, price: number): Promise<void> {
+  await axiosInstance.put(`/api/specializations/${specializationId}/price`, { price });
+}
+
+export async function deleteSpecializationPrice(specializationId: number): Promise<void> {
+  await axiosInstance.delete(`/api/specializations/${specializationId}/price`);
+}
+
 export async function registerSpecialization(payload: {
   specialization_id: number;
   name: string;
