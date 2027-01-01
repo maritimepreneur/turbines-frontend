@@ -32,6 +32,7 @@ import {
   type TimelineItem,
   type TrainingProgram,
 } from "@/services/trainingProgramService";
+import { getMyTrainingCourseApplications } from "@/services/trainingCourseApplicantService";
 
 const OFFICIAL_REFERENCE_URL = "https://maritimmuda.id/beasiswa-cbec19";
 
@@ -167,14 +168,16 @@ export default function ScholarshipsPage() {
   const [programs, setPrograms] = useState<TrainingProgram[]>([]);
   const [isLoadingScholarships, setIsLoadingScholarships] = useState(true);
   const [scholarshipError, setScholarshipError] = useState("");
+  const [foundationRegistered, setFoundationRegistered] = useState(false);
 
   const loadData = useCallback(async (showSpinner = false) => {
     if (showSpinner) setIsLoadingScholarships(true);
     try {
-      const [batches, items, programRows] = await Promise.all([
+      const [batches, items, programRows, myApplications] = await Promise.all([
         getTrainingBatches().catch(() => [] as TrainingBatch[]),
         getScholarships(),
         getTrainingPrograms().catch(() => [] as TrainingProgram[]),
+        getMyTrainingCourseApplications().catch(() => []),
       ]);
       setActiveBatch(batches.find((batch) => batch.is_active) ?? null);
       setBatchError("");
@@ -184,6 +187,11 @@ export default function ScholarshipsPage() {
         .sort((a, b) => a.id - b.id);
       setScholarships(activeItems);
       setPrograms(programRows.filter((p) => p.is_active));
+      setFoundationRegistered(
+        myApplications.some((application) =>
+          application.pendaftaran.toLowerCase().includes("foundation"),
+        ),
+      );
       setScholarshipError("");
     } catch (error: unknown) {
       console.error("Error syncing scholarship page:", error);
@@ -767,7 +775,20 @@ export default function ScholarshipsPage() {
         />
       )}
 
-      {registrationTarget && (
+      {registrationTarget && foundationRegistered && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/40 p-4">
+          <section className="w-full max-w-md rounded-xl bg-white p-6 text-center shadow-xl">
+            <h2 className="text-lg font-semibold text-slate-900">Pendaftaran Foundation sudah digunakan</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Setiap akun hanya dapat mendaftar satu kali pada program Foundation. Anda tetap dapat mengikuti Specialization.
+            </p>
+            <button type="button" onClick={() => setRegistrationTarget(null)} className="mt-5 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white">
+              Tutup
+            </button>
+          </section>
+        </div>
+      )}
+      {registrationTarget && !foundationRegistered && (
         <ScholarshipRegistrationModal
           programName={registrationTarget.programName}
           batchNumber={registrationTarget.batchNumber}

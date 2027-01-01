@@ -499,6 +499,12 @@ const MENU_ITEMS = [
     module: "training-course",
   },
   {
+    label: "Specializations",
+    href: "/training-course/specializations",
+    icon: <GraduationCap size={18} />,
+    module: "training-course",
+  },
+  {
     label: "Gform",
     href: "/training-course/gform",
     icon: <FileText size={18} />,
