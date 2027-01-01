@@ -11,17 +11,30 @@ import axiosInstance from '@/lib/axios';
 
 export default function SignUpForm() {
   const router = useRouter();
-
-  const [formData, setFormData] = useState<{
-    username: string;
-    email: string;
-    password: string;
-    confirm_password: string;
-  }>({
+  const [accountType, setAccountType] = useState<"PARTICIPANT" | "EMPLOYEE">("PARTICIPANT");
+  const [sameAddress, setSameAddress] = useState(false);
+  const [formData, setFormData] = useState({
     username: '',
+    full_name: '',
     email: '',
+    handphone: '',
     password: '',
     confirm_password: '',
+    nickname: '',
+    gender: '',
+    division: '',
+    role: '',
+    birth_place: '',
+    birth_date: '',
+    blood_type: '',
+    religion: '',
+    nationality: 'Indonesia',
+    marital_status: '',
+    ktp: '',
+    npwp: '',
+    driving_license: '',
+    residence_address: '',
+    permanent_address: '',
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -38,9 +51,9 @@ export default function SignUpForm() {
       return;
     }
 
-    // Validasi password minimal 6 karakter
-    if (formData.password.length < 6) {
-      setError('Password minimal 6 karakter');
+    // Validasi password minimal 8 karakter untuk semua alur
+    if (formData.password.length < 8) {
+      setError('Password minimal 8 karakter');
       return;
     }
 
@@ -50,15 +63,31 @@ export default function SignUpForm() {
       const response = await axiosInstance.post('/api/auth/register', {
         username: formData.username,
         email: formData.email,
+        full_name: accountType === "EMPLOYEE" ? formData.full_name : formData.full_name,
+        handphone: accountType === "EMPLOYEE" ? formData.handphone : formData.handphone,
+        account_type: accountType,
+        nickname: formData.nickname,
+        gender: formData.gender,
+        division: formData.division,
+        birth_place: formData.birth_place,
+        birth_date: formData.birth_date,
+        blood_type: formData.blood_type,
+        religion: formData.religion,
+        nationality: formData.nationality,
+        marital_status: formData.marital_status,
+        ktp: formData.ktp,
+        npwp: formData.npwp,
+        driving_license: formData.driving_license,
+        residence_address: formData.residence_address,
+        permanent_address: sameAddress ? formData.residence_address : formData.permanent_address,
         password: formData.password,
         confirm_password: formData.confirm_password,
-        role: 'SCHOLARSHIP_APPLICANT',
+        role: accountType === "EMPLOYEE" ? formData.role : 'SCHOLARSHIP_APPLICANT',
       });
 
       // Cek response success
       if (response.data.code === 201 || response.data.code === 200) {
-        // Sign up berhasil, redirect ke login
-        router.push('/login?registered=true');
+        router.push(accountType === "EMPLOYEE" ? '/login?pending=true' : '/login?registered=true');
       } else {
         // Error dari API
         throw new Error(response.data.message || 'Registrasi gagal');
@@ -115,6 +144,17 @@ export default function SignUpForm() {
         className="w-full mt-1 mb-4 px-4 py-2 border border-blue-400 text-black rounded-xl focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
       />
 
+      <label className="text-xs font-semibold text-black">Nama Lengkap</label>
+      <input
+        type="text"
+        value={formData.full_name}
+        onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+        disabled={isLoading}
+        required
+        placeholder="Masukkan nama lengkap"
+        className="w-full mt-1 mb-4 px-4 py-2 border border-blue-400 text-black rounded-xl focus:outline-none disabled:opacity-50"
+      />
+
       {/* Email */}
       <label className="text-xs font-semibold text-black">Email</label>
       <input
@@ -127,10 +167,58 @@ export default function SignUpForm() {
         className="w-full mt-1 mb-4 px-4 py-2 border border-blue-400 text-black rounded-xl focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
       />
 
+      <label className="text-xs font-semibold text-black">Nomor Handphone</label>
+      <input
+        type="tel"
+        value={formData.handphone}
+        onChange={(e) => setFormData({ ...formData, handphone: e.target.value })}
+        disabled={isLoading}
+        required
+        placeholder="+62..."
+        className="w-full mt-1 mb-4 px-4 py-2 border border-blue-400 text-black rounded-xl focus:outline-none disabled:opacity-50"
+      />
+
       <label className="text-xs font-semibold text-black">Jenis akun</label>
-      <div className="w-full mt-1 mb-4 rounded-xl border border-blue-400 bg-sky-50 px-4 py-2 text-sm text-sky-800">
-        Training Course - Pendaftar Beasiswa
+      <div className="grid grid-cols-2 gap-2 mt-1 mb-4">
+        {(["PARTICIPANT", "EMPLOYEE"] as const).map((type) => (
+          <button
+            type="button"
+            key={type}
+            onClick={() => setAccountType(type)}
+            className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+              accountType === type
+                ? "border-sky-500 bg-sky-50 text-sky-700"
+                : "border-slate-200 text-slate-600"
+            }`}
+          >
+            {type === "PARTICIPANT" ? "Peserta Pelatihan" : "Karyawan"}
+          </button>
+        ))}
       </div>
+
+      {accountType === "EMPLOYEE" && (
+        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Nickname (opsional)" value={formData.nickname} onChange={(value) => setFormData({ ...formData, nickname: value })} />
+          <SelectField label="Gender" value={formData.gender} onChange={(value) => setFormData({ ...formData, gender: value })} options={[["MALE", "Male"], ["FEMALE", "Female"]]} required />
+          <Field label="Division" value={formData.division} onChange={(value) => setFormData({ ...formData, division: value })} required />
+          <Field label="Job title / Posisi" value={formData.role} onChange={(value) => setFormData({ ...formData, role: value })} required />
+          <Field label="Tempat lahir (opsional)" value={formData.birth_place} onChange={(value) => setFormData({ ...formData, birth_place: value })} />
+          <Field label="Tanggal lahir (opsional)" type="date" value={formData.birth_date} onChange={(value) => setFormData({ ...formData, birth_date: value })} />
+          <SelectField label="Golongan darah (opsional)" value={formData.blood_type} onChange={(value) => setFormData({ ...formData, blood_type: value })} options={[["APLUS","A+"],["AMIN","A-"],["BPLUS","B+"],["BMIN","B-"],["OPLUS","O+"],["OMIN","O-"],["ABPLUS","AB+"],["ABMIN","AB-"]]} />
+          <SelectField label="Agama (opsional)" value={formData.religion} onChange={(value) => setFormData({ ...formData, religion: value })} options={[["ISLAM","Islam"],["CHRISTIANITY","Christianity"],["HINDUISM","Hinduism"],["BUDDHISM","Buddhism"],["CONFUCIANISM","Confucianism"],["OTHER","Other"]]} />
+          <Field label="Kewarganegaraan (opsional)" value={formData.nationality} onChange={(value) => setFormData({ ...formData, nationality: value })} />
+          <SelectField label="Status menikah (opsional)" value={formData.marital_status} onChange={(value) => setFormData({ ...formData, marital_status: value })} options={[["SINGLE","Single"],["MARRIED","Married"],["DIVORCED","Divorced"],["WIDOWED","Widowed"],["SEPARATED","Separated"]]} />
+          <Field label="KTP (opsional)" value={formData.ktp} onChange={(value) => setFormData({ ...formData, ktp: value })} />
+          <Field label="NPWP (opsional)" value={formData.npwp} onChange={(value) => setFormData({ ...formData, npwp: value })} />
+          <Field label="SIM (opsional)" value={formData.driving_license} onChange={(value) => setFormData({ ...formData, driving_license: value })} />
+          <Field label="Alamat domisili (opsional)" value={formData.residence_address} onChange={(value) => setFormData({ ...formData, residence_address: value })} />
+          <label className="flex items-center gap-2 text-xs text-slate-600 sm:col-span-2">
+            <input type="checkbox" checked={sameAddress} onChange={(e) => setSameAddress(e.target.checked)} />
+            Alamat tetap sama dengan domisili
+          </label>
+          {!sameAddress && <Field label="Alamat tetap (opsional)" value={formData.permanent_address} onChange={(value) => setFormData({ ...formData, permanent_address: value })} />}
+        </div>
+      )}
 
       {/* Password */}
       <div>
@@ -211,5 +299,63 @@ export default function SignUpForm() {
         </Link>
       </p>
     </form>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  required = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  required?: boolean;
+}) {
+  return (
+    <label className="text-xs font-semibold text-slate-700">
+      {label}
+      <input
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required={required}
+        className="mt-1 w-full rounded-lg border border-blue-400 px-3 py-2 text-sm font-normal text-black outline-none"
+      />
+    </label>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  required = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: [string, string][];
+  required?: boolean;
+}) {
+  return (
+    <label className="text-xs font-semibold text-slate-700">
+      {label}
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        required={required}
+        className="mt-1 w-full rounded-lg border border-blue-400 px-3 py-2 text-sm font-normal text-black outline-none"
+      >
+        <option value="">Pilih</option>
+        {options.map(([optionValue, optionLabel]) => (
+          <option key={optionValue} value={optionValue}>{optionLabel}</option>
+        ))}
+      </select>
+    </label>
   );
 }

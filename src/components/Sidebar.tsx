@@ -451,6 +451,12 @@ const MENU_ITEMS = [
     icon: <UserCircle size={18} />,
     module: "human-resources",
   },
+  {
+    label: "User Approval",
+    href: "/human-resources/user-approval",
+    icon: <CheckCircle size={18} />,
+    module: "human-resources",
+  },
 
   // Training Course
   {

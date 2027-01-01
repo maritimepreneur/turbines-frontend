@@ -243,20 +243,20 @@ export default function EmployeeProfilePage() {
                 full_name: profileData.full_name.trim(),
                 nickname: profileData.nickname?.trim() || profileData.full_name.trim(),
                 email: profileData.email.trim(),
-                residence_address: profileData.residence_address?.trim() || '-',
-                permanent_address: profileData.permanent_address?.trim() || '-',
-                birth_place: profileData.birth_place?.trim() || '-',
-                birth_date: formattedBirthDate,
-                religion: profileData.religion || 'ISLAM',
-                blood_type: profileData.blood_type || 'OPLUS',
-                nationality: profileData.nationality?.trim() || 'Indonesian',
-                marital_status: profileData.marital_status || 'SINGLE',
-                ktp: profileData.ktp?.trim() || '-',
-                driving_license: profileData.driving_license?.trim() || '-',
-                npwp: profileData.npwp?.trim() || '-',
-                phone: profileData.phone?.trim() || '-',
-                whatsapp: profileData.whatsapp?.trim() || '-',
-                handphone: profileData.handphone?.trim() || '-',
+                residence_address: profileData.residence_address?.trim() || null,
+                permanent_address: profileData.permanent_address?.trim() || null,
+                birth_place: profileData.birth_place?.trim() || null,
+                birth_date: profileData.birth_date ? formattedBirthDate : null,
+                religion: profileData.religion || null,
+                blood_type: profileData.blood_type || null,
+                nationality: profileData.nationality?.trim() || null,
+                marital_status: profileData.marital_status || null,
+                ktp: profileData.ktp?.trim() || null,
+                driving_license: profileData.driving_license?.trim() || null,
+                npwp: profileData.npwp?.trim() || null,
+                phone: null,
+                whatsapp: null,
+                handphone: profileData.handphone?.trim() || null,
                 img_url: profileData.img_url || '',
                 signature_img_url: profileData.signature_img_url || '',
                 signature_scale: profileData.signature_scale || 1
@@ -464,37 +464,14 @@ export default function EmployeeProfilePage() {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-slate-500 uppercase mb-2">Phone</label>
-                            <input
-                                type="text"
-                                name="phone"
-                                value={profileData.phone}
-                                onChange={handleInputChange}
-                                placeholder="+62 21..."
-                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="block text-xs font-medium text-slate-500 uppercase mb-2">Handphone</label>
+                            <label className="block text-xs font-medium text-slate-500 uppercase mb-2">Handphone <span className="text-red-500">*</span></label>
                             <input
                                 type="text"
                                 name="handphone"
                                 value={profileData.handphone}
                                 onChange={handleInputChange}
                                 placeholder="+62 812..."
-                                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            />
-                        </div>
-
-                        <div className="col-span-1 sm:col-span-2">
-                            <label className="block text-xs font-medium text-slate-500 uppercase mb-2">WhatsApp</label>
-                            <input
-                                type="text"
-                                name="whatsapp"
-                                value={profileData.whatsapp}
-                                onChange={handleInputChange}
-                                placeholder="Active WhatsApp number"
+                                required
                                 className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                             />
                         </div>

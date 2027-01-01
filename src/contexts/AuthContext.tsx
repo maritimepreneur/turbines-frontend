@@ -163,6 +163,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? error.message
           : 'Login failed';
 
+      if (status === 403 && msg.toLowerCase().includes('menunggu persetujuan')) {
+        throw new Error(msg);
+      }
+      if (status === 403 && msg.toLowerCase().includes('ditolak')) {
+        throw new Error(msg);
+      }
+
       if (
         status === 401 ||
         status === 403 ||
