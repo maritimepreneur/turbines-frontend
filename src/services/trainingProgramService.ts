@@ -30,6 +30,11 @@ export type TrainingProgram = {
   selection_timeline: TimelineItem[];
   training_timeline: TimelineItem[];
   is_active: boolean;
+  program_category: "FOUNDATION" | "SPECIALIZATION" | null;
+  is_scholarship: boolean;
+  acronym_title: string | null;
+  slug: string | null;
+  price: number;
 };
 
 export type TrainingProgramPayload = Omit<TrainingProgram, "id">;
