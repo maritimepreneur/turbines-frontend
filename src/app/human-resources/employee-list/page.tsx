@@ -80,6 +80,7 @@ export default function EmployeeListPage() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(
     null,
   );
+  const [sameAddress, setSameAddress] = useState(false);
 
   const fetchEmployees = useCallback(async () => {
     setIsLoading(true);
@@ -166,7 +167,7 @@ export default function EmployeeListPage() {
       full_name: value("full_name"),
       nickname: value("nickname"),
       residence_address: value("residence_address"),
-      permanent_address: value("permanent_address"),
+      permanent_address: sameAddress ? value("residence_address") : value("permanent_address"),
       birth_place: value("birth_place"),
       birth_date: value("birth_date"),
       gender,
@@ -606,7 +607,7 @@ export default function EmployeeListPage() {
 
             <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
               <FormField label="Full name" name="full_name" required />
-              <FormField label="Nickname" name="nickname" required />
+              <FormField label="Nickname" name="nickname" />
               <FormField label="Email" name="email" type="email" required />
               <FormField
                 label="Buat Password"
@@ -631,8 +632,8 @@ export default function EmployeeListPage() {
                 nickname. Finance access shows the Finance and Employee dashboard
                 cards; the password is the one set by HR.
               </p>
-              <FormField label="Place of birth" name="birth_place" required />
-              <FormField label="Date of birth" name="birth_date" type="date" required />
+              <FormField label="Place of birth (optional)" name="birth_place" />
+              <FormField label="Date of birth (optional)" name="birth_date" type="date" />
               <SelectField
                 label="Gender"
                 name="gender"
@@ -643,37 +644,39 @@ export default function EmployeeListPage() {
                 required
               />
               <SelectField
-                label="Religion"
+                label="Religion (optional)"
                 name="religion"
                 options={religionOptions.map((option) => ({
                   value: option,
                   label: option,
                 }))}
-                required
               />
               <SelectField
-                label="Blood type"
+                label="Blood type (optional)"
                 name="blood_type"
                 options={bloodTypeOptions}
-                required
               />
-              <FormField label="Nationality" name="nationality" required />
-              <FormField label="KTP number" name="ktp" required />
-              <FormField label="Phone" name="phone" required />
-              <FormField label="WhatsApp" name="whatsapp" required />
+              <FormField label="Nationality (optional)" name="nationality" />
+              <FormField label="KTP number (optional)" name="ktp" />
               <FormField label="Handphone" name="handphone" required />
               <FormField
-                label="Current address"
+                label="Current address (optional)"
                 name="residence_address"
                 multiline
-                required
               />
               <FormField
-                label="Permanent address"
+                label="Permanent address (optional)"
                 name="permanent_address"
                 multiline
-                required
               />
+              <label className="flex items-center gap-2 text-xs text-slate-600 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={sameAddress}
+                  onChange={(event) => setSameAddress(event.target.checked)}
+                />
+                Alamat tetap sama dengan domisili
+              </label>
             </div>
 
             <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
@@ -887,8 +890,6 @@ export default function EmployeeListPage() {
 
               <DetailSection title="Contact & address">
                 <DetailItem label="Email" value={selectedEmployee.email} />
-                <DetailItem label="Phone" value={selectedEmployee.phone} />
-                <DetailItem label="WhatsApp" value={selectedEmployee.whatsapp} />
                 <DetailItem label="Handphone" value={selectedEmployee.handphone} />
                 <DetailItem
                   label="Current address"
