@@ -6,22 +6,34 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading, user, hasPermission } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const role = user?.role.toUpperCase();
-  const isScholarshipApplicant = role === 'SCHOLARSHIP_APPLICANT';
-  const isEmployee = role === 'EMPLOYEE';
-  const hasRoleAccess =
-    (!isScholarshipApplicant && !isEmployee) ||
-    (isScholarshipApplicant &&
-      (pathname === '/dashboard' ||
-        pathname === '/training-course/dashboard' ||
-        pathname === '/training-course/scholarships')) ||
-    (isEmployee &&
-      (pathname === '/dashboard' ||
-        pathname.startsWith('/employee/') ||
-        pathname === '/user-profile'));
+  let hasRoleAccess = true;
+
+  if (!role) {
+    hasRoleAccess = false;
+  } else if (role === 'ADMIN') {
+    hasRoleAccess = true;
+  } else if (pathname === '/dashboard') {
+    hasRoleAccess = true;
+  } else if (pathname.startsWith('/bizdev')) {
+    hasRoleAccess = hasPermission('bizdev.view', 'bizdev.manage');
+  } else if (pathname.startsWith('/finance')) {
+    hasRoleAccess = hasPermission('finance.view', 'finance.manage');
+  } else if (pathname.startsWith('/operation')) {
+    hasRoleAccess = hasPermission('operation.view', 'operation.manage');
+  } else if (pathname.startsWith('/human-resources')) {
+    hasRoleAccess = hasPermission('hr.view', 'hr.manage', 'users.approve');
+  } else if (pathname.startsWith('/training-course')) {
+    hasRoleAccess =
+      pathname === '/training-course/scholarships'
+        ? hasPermission('training.view')
+        : hasPermission('training.view', 'training.manage', 'training.interview');
+  } else if (pathname.startsWith('/employee') || pathname === '/user-profile') {
+    hasRoleAccess = hasPermission('employee.self');
+  }
   const roleHome = '/dashboard';
 
   useEffect(() => {

@@ -54,6 +54,7 @@ export interface EmployeeProvisionPayload {
   role: string;
   account_role: EmployeeAccountRole;
   password: string;
+  custom_role_id?: number;
 }
 
 interface ApiResponse<T> {
@@ -63,6 +64,12 @@ interface ApiResponse<T> {
 }
 
 export const employeeService = {
+  async getCustomRoles(): Promise<{ id: number; name: string; is_active: boolean }[]> {
+    const response = await axiosInstance.get<ApiResponse<
+      { id: number; name: string; is_active: boolean }[]
+    >>("/api/roles");
+    return response.data.data || [];
+  },
   async getEmployees(): Promise<Employee[]> {
     const response = await axiosInstance.get<ApiResponse<Employee[]> | Employee[]>(
       "/api/employees/",

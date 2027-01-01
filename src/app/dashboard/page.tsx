@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Briefcase, Wallet, Settings, LogOut, User2, UserCircle2, GraduationCap } from "lucide-react";
 
 export default function Home() {
-  const { user, logout } = useAuth();
+  const { user, hasPermission } = useAuth();
 
   return (
     <ProtectedRoute>
@@ -40,7 +40,7 @@ export default function Home() {
           "
         >
           {/* BizDev - Visible to Admin & BizDev */}
-          {['admin', 'bizdev', 'business development'].includes(user?.role?.toLowerCase() || '') && (
+          {hasPermission('bizdev.view', 'bizdev.manage') && (
             <div className="animate-[fadeInUp_0.6s_ease-out_0.1s_both]">
               <RoleCard
                 title="BizDev"
@@ -53,7 +53,7 @@ export default function Home() {
           )}
 
           {/* Finance - Visible to Admin & Finance */}
-          {['admin', 'finance'].includes(user?.role?.toLowerCase() || '') && (
+          {hasPermission('finance.view', 'finance.manage') && (
             <div className="animate-[fadeInUp_0.6s_ease-out_0.2s_both]">
               <RoleCard
                 title="Finance"
@@ -66,7 +66,7 @@ export default function Home() {
           )}
 
           {/* Operation - Visible to Admin & Operation */}
-          {['admin', 'operation', 'operations'].includes(user?.role?.toLowerCase() || '') && (
+          {hasPermission('operation.view', 'operation.manage') && (
             <div className="animate-[fadeInUp_0.6s_ease-out_0.3s_both]">
               <RoleCard
                 title="Operation"
@@ -79,7 +79,7 @@ export default function Home() {
           )}
 
           {/* Employee */}
-          {['admin', 'employee', 'user', 'finance'].includes(user?.role?.toLowerCase() || '') && (
+          {hasPermission('employee.self') && (
             <div className="animate-[fadeInUp_0.6s_ease-out_0.4s_both]">
               <RoleCard
                 title="Employee"
@@ -92,7 +92,7 @@ export default function Home() {
           )}
 
           {/* Human Resources - Visible to Admin & HR */}
-          {['admin', 'human resources', 'hr'].includes(user?.role?.toLowerCase() || '') && (
+          {hasPermission('hr.view', 'hr.manage', 'users.approve') && (
             <div className="animate-[fadeInUp_0.6s_ease-out_0.5s_both]">
               <RoleCard
                 title="Human Resources"
@@ -105,7 +105,7 @@ export default function Home() {
           )}
 
           {/* Training Course */}
-          {['admin', 'training course', 'training', 'trainer', 'scholarship_applicant'].includes(user?.role?.toLowerCase() || '') && (
+          {hasPermission('training.view', 'training.manage', 'training.interview') && (
             <RoleCard
               title="Training Course"
               color="bg-purple-500"

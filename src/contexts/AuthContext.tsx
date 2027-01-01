@@ -16,6 +16,9 @@ interface User {
   gender?: 'MALE' | 'FEMALE' | null;
   img_url?: string | null;
   partner_id: number;
+  approval_status?: string;
+  permissions?: string[];
+  custom_role?: { id: number; name: string } | null;
   created_at: string;
 }
 
@@ -28,6 +31,7 @@ interface AuthContextType {
   login: (identifier: string, password: string, rememberMe?: boolean) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
+  hasPermission: (...permissions: string[]) => boolean;
 }
 
 // Interface untuk Login Response
@@ -206,6 +210,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const isAuthenticated = !!accessToken && !!user;
+  const hasPermission = useCallback(
+    (...permissions: string[]) => {
+      if (user?.role?.toUpperCase() === 'ADMIN') return true;
+      return permissions.some((permission) =>
+        user?.permissions?.includes(permission),
+      );
+    },
+    [user],
+  );
 
   return (
     <AuthContext.Provider
@@ -217,6 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         logout,
         isAuthenticated,
+        hasPermission,
       }}
     >
       {children}
