@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
-import axiosInstance from "@/lib/axios";
 import { CheckCircle2, MessageCircle, Search, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  deleteSpecializationPrice,
+  saveSpecializationPrice,
+} from "@/services/specializationService";
 import {
   getSpecializationRegistrations,
   getSpecializations,
@@ -115,15 +118,20 @@ export default function SpecializationsPage() {
   const savePrice = async (program: SpecializationProgram) => {
     const rawPrice = priceDraft[program.id];
     const price = Number(rawPrice);
-    if (!Number.isFinite(price) || price < 0) {
-      setError("Harga harus berupa angka 0 atau lebih.");
+    if (!rawPrice?.trim() || !Number.isFinite(price) || price <= 0) {
+      setError("Harga harus berupa angka lebih dari 0.");
       return;
     }
     setSubmitting(true);
     setError("");
     setNotice("");
     try {
-      await axiosInstance.put(`/api/specializations/${program.id}`, { price });
+      await saveSpecializationPrice(program.id, price);
+      setPriceDraft((current) => {
+        const next = { ...current };
+        delete next[program.id];
+        return next;
+      });
       setNotice(`Harga ${program.name} berhasil diperbarui.`);
       await load();
     } catch (saveError) {
@@ -135,16 +143,41 @@ export default function SpecializationsPage() {
     }
   };
 
+  const removePrice = async (program: SpecializationProgram) => {
+    if (!window.confirm(`Hapus harga untuk ${program.name}? Program tidak dapat didaftarkan sampai harga diatur kembali.`)) {
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+    setNotice("");
+    try {
+      await deleteSpecializationPrice(program.id);
+      setPriceDraft((current) => {
+        const next = { ...current };
+        delete next[program.id];
+        return next;
+      });
+      setNotice(`Harga ${program.name} berhasil dihapus.`);
+      await load();
+    } catch (deleteError) {
+      setError(axios.isAxiosError<{ message?: string }>(deleteError)
+        ? deleteError.response?.data?.message || "Gagal menghapus harga"
+        : "Gagal menghapus harga");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const filtered = programs.filter((program) =>
     `${program.name} ${program.acronym_title || ""}`.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
-    <div>
+    <div className="min-w-0 w-full">
       <div className="mb-5">
         <p className="text-sm text-slate-500">Training Course / <span className="text-slate-700">Specialization</span></p>
-        <h1 className="mt-1 text-2xl font-semibold text-slate-900">Specialization Blue Economy</h1>
-        <p className="mt-1 text-sm text-slate-500">Program reguler berbayar. Terpisah dari jalur beasiswa Foundation.</p>
+        <h1 className="mt-1 text-xl font-semibold text-slate-900 sm:text-2xl">Specialization Blue Economy</h1>
+        <p className="mt-1 text-sm leading-5 text-slate-500">Program reguler berbayar. Terpisah dari jalur beasiswa Foundation.</p>
       </div>
 
       {error && <p role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
@@ -165,12 +198,12 @@ export default function SpecializationsPage() {
             href={`https://wa.me/${process.env.NEXT_PUBLIC_ADMIN_WHATSAPP || ""}?text=${encodeURIComponent(`Nama: ${name}\nKode Pendaftaran: ${registrationResult.participant_code}\nSpesialisasi: ${registrationResult.specialization.name}`)}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-center text-sm font-semibold text-white sm:w-auto"
           >
             <MessageCircle size={17} />
             Konfirmasi & Kirim Bukti Transfer via WhatsApp Admin
           </a>
-          <button type="button" onClick={() => setRegistrationResult(null)} className="ml-2 mt-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm">Tutup</button>
+          <button type="button" onClick={() => setRegistrationResult(null)} className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:ml-2 sm:mt-4 sm:w-auto">Tutup</button>
         </section>
       )}
 
@@ -221,7 +254,8 @@ export default function SpecializationsPage() {
                   <div className="mt-1 flex gap-2">
                     <input
                       type="number"
-                      min="0"
+                      min="1"
+                      step="0.01"
                       value={priceDraft[program.id] ?? (program.price ?? "")}
                       onChange={(event) =>
                         setPriceDraft((current) => ({
@@ -229,16 +263,26 @@ export default function SpecializationsPage() {
                           [program.id]: event.target.value,
                         }))
                       }
-                      className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                      className="min-w-0 w-full rounded-lg border border-slate-200 px-3 py-2 text-base sm:flex-1 sm:text-sm"
                     />
                     <button
                       type="button"
                       disabled={submitting}
                       onClick={() => void savePrice(program)}
-                      className="rounded-lg border border-sky-200 px-3 py-2 text-xs font-semibold text-sky-700"
+                      className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 px-3 py-2 text-xs font-semibold text-sky-700"
                     >
-                      Simpan
+                      {program.price ? "Perbarui" : "Tetapkan"}
                     </button>
+                    {program.price !== null && (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => void removePrice(program)}
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50"
+                      >
+                        Hapus
+                      </button>
+                    )}
                   </div>
                 </label>
               )}
@@ -257,12 +301,19 @@ export default function SpecializationsPage() {
 
       {selected && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/40 p-4"
+          className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-slate-950/40 p-3 sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setSelected(null);
           }}
+          role="presentation"
         >
-          <form onSubmit={submitRegistration} className="relative w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
+          <form
+            onSubmit={submitRegistration}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="specialization-registration-title"
+            className="relative my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:p-5"
+          >
             <button
               type="button"
               onClick={() => setSelected(null)}
@@ -271,25 +322,25 @@ export default function SpecializationsPage() {
             >
               <X size={20} />
             </button>
-            <h2 className="pr-10 text-lg font-semibold text-slate-900">Daftar {selected.name}</h2>
+            <h2 id="specialization-registration-title" className="break-words pr-10 text-lg font-semibold text-slate-900">Daftar {selected.name}</h2>
             <p className="mt-1 pr-10 text-sm text-slate-500">{selected.acronym_title}</p>
             <div className="mt-4 space-y-3">
               <label className="block text-sm text-slate-700">
                 Nama
-                <input value={name} onChange={(event) => setName(event.target.value)} required className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" />
+                <input value={name} onChange={(event) => setName(event.target.value)} required className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-base sm:text-sm" />
               </label>
               <label className="block text-sm text-slate-700">
                 Email
-                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" />
+                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-base sm:text-sm" />
               </label>
               <label className="block text-sm text-slate-700">
                 Nomor Handphone
-                <input value={phone} onChange={(event) => setPhone(event.target.value)} required className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" />
+                <input value={phone} onChange={(event) => setPhone(event.target.value)} required className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-base sm:text-sm" />
               </label>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setSelected(null)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm">Batal</button>
-              <button type="submit" disabled={submitting} className="rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:justify-end">
+              <button type="button" onClick={() => setSelected(null)} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 sm:w-auto">Batal</button>
+              <button type="submit" disabled={submitting} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50 sm:w-auto">
                 {submitting ? "Menyimpan..." : "Daftar Sekarang"}
               </button>
             </div>
