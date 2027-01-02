@@ -97,6 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error('Error parsing user data from cookie:', error);
         clearSession();
       }
+    } else if (token || savedUser || refresh) {
+      clearSession();
     }
     setIsLoading(false);
   }, [clearSession]);
@@ -148,8 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Simpan ke Cookies dengan atribut keamanan
         Cookies.set('access_token', data.data.access_token, cookieOptions(accessExpireDays));
         Cookies.set('refresh_token', data.data.refresh_token, cookieOptions(refreshExpireDays));
-        // Cookie user disimpan tanpa Secure karena diakses untuk display data saja
-        Cookies.set('user', JSON.stringify(data.data.user), { expires: accessExpireDays, sameSite: 'Strict' });
+        Cookies.set('user', JSON.stringify(data.data.user), cookieOptions(accessExpireDays));
 
         // Set state
         setAccessToken(data.data.access_token);
