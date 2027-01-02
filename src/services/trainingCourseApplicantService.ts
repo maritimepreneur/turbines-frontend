@@ -81,12 +81,39 @@ export type NotificationChannelStatus =
   | "not_opted_in"
   | "no_recipient"
   | "invalid_recipient"
-  | "failed";
+  | "failed"
+  | "not_required";
 
 export type ApplicantNotificationReport = {
   email: { status: NotificationChannelStatus };
   whatsapp: { status: NotificationChannelStatus };
 };
+
+export type FailedApplicantEmail = {
+  log_id: number;
+  formdata_id: number;
+  event_type: string;
+  recipient_email: string | null;
+  subject: string;
+  error_message: string | null;
+  created_at: string | null;
+  applicant_name: string;
+};
+
+function isFailedApplicantEmail(value: unknown): value is FailedApplicantEmail {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.log_id === "number" &&
+    typeof record.formdata_id === "number" &&
+    typeof record.event_type === "string" &&
+    (record.recipient_email === null || typeof record.recipient_email === "string") &&
+    typeof record.subject === "string" &&
+    (record.error_message === null || typeof record.error_message === "string") &&
+    (record.created_at === null || typeof record.created_at === "string") &&
+    typeof record.applicant_name === "string"
+  );
+}
 
 function isNotificationChannelStatus(value: unknown): value is NotificationChannelStatus {
   return (
@@ -95,7 +122,8 @@ function isNotificationChannelStatus(value: unknown): value is NotificationChann
     value === "not_opted_in" ||
     value === "no_recipient" ||
     value === "invalid_recipient" ||
-    value === "failed"
+    value === "failed" ||
+    value === "not_required"
   );
 }
 
@@ -144,6 +172,8 @@ export function formatApplicantNotificationReport(
           : "nomor WhatsApp tidak valid";
       case "failed":
         return "gagal dikirim";
+      case "not_required":
+        return "tidak diperlukan untuk perubahan ini";
     }
   };
   return `Notifikasi — Email: ${label(report.email.status, "email")}; WhatsApp: ${label(report.whatsapp.status, "whatsapp")}.`;
@@ -222,6 +252,32 @@ export async function getTrainingCourseApplicants(): Promise<FormDataApplicant[]
     throw new Error("Respons data Form Data tidak sesuai format.");
   }
   return applicants;
+}
+
+export async function getFailedApplicantEmails(): Promise<FailedApplicantEmail[]> {
+  const response = await axiosInstance.get<unknown>("/api/formdata/email-failures");
+  const payload = response.data as { data?: unknown } | null;
+  if (!payload || !Array.isArray(payload.data)) {
+    throw new Error("Respons daftar email gagal tidak sesuai format.");
+  }
+  const failures = payload.data.filter(isFailedApplicantEmail);
+  if (failures.length !== payload.data.length) {
+    throw new Error("Respons daftar email gagal tidak sesuai format.");
+  }
+  return failures;
+}
+
+export async function resendFailedApplicantEmail(
+  applicantId: number,
+  eventType: string,
+): Promise<"sent" | "failed"> {
+  const response = await axiosInstance.post<{
+    data?: { status?: string };
+  }>(`/api/formdata/${applicantId}/resend-email`, { event_type: eventType });
+  if (response.data.data?.status !== "sent" && response.data.data?.status !== "failed") {
+    throw new Error("Respons kirim ulang email tidak sesuai format.");
+  }
+  return response.data.data.status;
 }
 
 export async function getMyTrainingCourseApplications(): Promise<FormDataApplicant[]> {

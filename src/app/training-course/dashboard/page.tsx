@@ -27,9 +27,12 @@ import {
 import {
   formatApplicantNotificationReport,
   deleteTrainingCourseApplicant,
+  getFailedApplicantEmails,
   getTrainingCourseApplicants,
+  resendFailedApplicantEmail,
   updateTrainingCourseApplicant,
   updateTrainingCourseApplicantStatus,
+  type FailedApplicantEmail,
   type FormDataApplicant,
 } from "@/services/trainingCourseApplicantService";
 import {
@@ -239,12 +242,15 @@ export default function TrainingCourseDashboard() {
     return <ScholarshipApplicantDashboard />;
   }
 
-  return <TrainingCourseAdminDashboard />;
+  return <TrainingCourseAdminDashboard canResendEmail={user?.role.toUpperCase() === "ADMIN"} />;
 }
 
-function TrainingCourseAdminDashboard() {
+function TrainingCourseAdminDashboard({ canResendEmail }: { canResendEmail: boolean }) {
   const googleFormResponses = useGoogleFormResponses();
   const [applicants, setApplicants] = useState<Applicant[]>([]);
+  const [failedApplicantEmails, setFailedApplicantEmails] = useState<FailedApplicantEmail[]>([]);
+  const [emailFailuresError, setEmailFailuresError] = useState("");
+  const [resendingEmailLogId, setResendingEmailLogId] = useState<number | null>(null);
   const [batches, setBatches] = useState<TrainingBatch[]>([]);
   const [batchError, setBatchError] = useState("");
   const [isCreatingBatch, setIsCreatingBatch] = useState(false);
@@ -307,6 +313,21 @@ function TrainingCourseAdminDashboard() {
     try {
       const records = await getTrainingCourseApplicants();
       setApplicants(records.map(mapFormDataApplicant));
+      if (canResendEmail) {
+        setEmailFailuresError("");
+        try {
+          setFailedApplicantEmails(await getFailedApplicantEmails());
+        } catch (emailError) {
+          console.error("Error fetching failed Foundation emails:", emailError);
+          setEmailFailuresError(
+            axios.isAxiosError<{ message?: string }>(emailError)
+              ? emailError.response?.data?.message || "Gagal memuat email Foundation yang gagal."
+              : emailError instanceof Error
+                ? emailError.message
+                : "Gagal memuat email Foundation yang gagal.",
+          );
+        }
+      }
     } catch (error) {
       console.error("Error fetching dashboard applicants:", error);
       const message = axios.isAxiosError<{ message?: string }>(error)
@@ -318,7 +339,7 @@ function TrainingCourseAdminDashboard() {
     } finally {
       setIsApplicantsLoading(false);
     }
-  }, []);
+  }, [canResendEmail]);
 
   useEffect(() => {
     void fetchApplicants();
@@ -544,7 +565,8 @@ function TrainingCourseAdminDashboard() {
       setIsStatusNoticeWarning(
         Boolean(
           report &&
-            (report.email.status !== "sent" ||
+            (report.email.status !== "sent" &&
+              report.email.status !== "not_required" ||
               report.whatsapp.status !== "sent"),
         ),
       );
@@ -553,6 +575,15 @@ function TrainingCourseAdminDashboard() {
           applicant.id === applicantId ? { ...applicant, stage: status } : applicant,
         ),
       );
+      if (canResendEmail) {
+        try {
+          setFailedApplicantEmails(await getFailedApplicantEmails());
+          setEmailFailuresError("");
+        } catch (emailError) {
+          console.error("Could not refresh failed Foundation emails:", emailError);
+          setEmailFailuresError("Status tersimpan, tetapi daftar email gagal tidak dapat diperbarui.");
+        }
+      }
     } catch (error) {
       console.error("Error updating applicant pipeline status:", error);
       const message = axios.isAxiosError<{ message?: string }>(error)
@@ -561,6 +592,35 @@ function TrainingCourseAdminDashboard() {
       setStatusError(message);
     } finally {
       setSavingApplicantId(null);
+    }
+  };
+
+  const resendApplicantEmail = async (emailLog: FailedApplicantEmail) => {
+    setResendingEmailLogId(emailLog.log_id);
+    setStatusError("");
+    setStatusNotice("");
+    try {
+      const result = await resendFailedApplicantEmail(
+        emailLog.formdata_id,
+        emailLog.event_type,
+      );
+      setStatusNotice(
+        result === "sent"
+          ? `Email ${emailLog.subject} berhasil dikirim ulang ke ${emailLog.recipient_email || "penerima"}.`
+          : `Email ${emailLog.subject} masih gagal dikirim. Cek konfigurasi SMTP dan coba lagi.`,
+      );
+      setIsStatusNoticeWarning(result !== "sent");
+      await fetchApplicants();
+    } catch (error) {
+      setStatusError(
+        axios.isAxiosError<{ message?: string }>(error)
+          ? error.response?.data?.message || "Gagal mengirim ulang email."
+          : error instanceof Error
+            ? error.message
+            : "Gagal mengirim ulang email.",
+      );
+    } finally {
+      setResendingEmailLogId(null);
     }
   };
 
@@ -1124,6 +1184,40 @@ function TrainingCourseAdminDashboard() {
             >
               {statusNotice}
             </p>
+          )}
+          {canResendEmail && emailFailuresError && (
+            <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              {emailFailuresError}
+            </p>
+          )}
+          {canResendEmail && failedApplicantEmails.length > 0 && (
+            <section aria-label="Email Foundation yang gagal" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <h3 className="font-semibold text-amber-950">Email Foundation gagal terkirim</h3>
+              <ul className="mt-2 space-y-2">
+                {failedApplicantEmails.map((emailLog) => (
+                  <li key={emailLog.log_id} className="flex flex-col gap-2 rounded-md border border-amber-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-medium text-slate-900">
+                        {emailLog.applicant_name} · {emailLog.event_type.replace(/_/g, " ")}
+                      </p>
+                      <p className="break-all text-xs text-slate-600">
+                        {emailLog.recipient_email || "Email penerima tidak tersedia"}
+                        {emailLog.error_message ? ` · ${emailLog.error_message}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void resendApplicantEmail(emailLog)}
+                      disabled={resendingEmailLogId !== null}
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <Send size={14} />
+                      {resendingEmailLogId === emailLog.log_id ? "Mengirim..." : "Kirim Ulang"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           <label className="mt-4 flex h-10 w-full max-w-[300px] items-center gap-2.5 rounded-lg border border-slate-200 px-3 text-slate-400 focus-within:border-sky-400">
